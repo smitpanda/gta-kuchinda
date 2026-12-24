@@ -95,7 +95,7 @@ export class KuchindaGameEngine {
     this.radarCanvas = null;
 
     this.keys = new Set();
-    this.touch = { throttle: 0, steer: 0, brake: false, boost: false };
+    this.touch = { throttle: 0, steer: 0, gas: false, brake: false, boost: false, steerLeft: false, steerRight: false };
     this._camTarget = new THREE.Vector3();
     this._camLook = new THREE.Vector3();
     this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -124,8 +124,8 @@ export class KuchindaGameEngine {
     this.hudTimer = 0;
     this.rafId = null;
 
-    // Spawn position on Kuchinda–Bonaigarh Rd directly in front of Shri Annapurna Sweets & Snacks!
-    this.spawnPos = { x: HUB_POS.x + 2, z: HUB_POS.z + 18, yaw: -Math.PI / 2 - 0.16 };
+    // Spawn cleanly in the open south lane of Kuchinda–Bonaigarh Rd in front of Shri Annapurna Hub, aligned west down the open highway
+    this.spawnPos = { x: HUB_POS.x + 0.1, z: HUB_POS.z + 20.6, yaw: -1.23 };
     this.player = { x: this.spawnPos.x, z: this.spawnPos.z, yaw: this.spawnPos.yaw, speed: 0 };
     this.vehicleId = 'family_scooter';
     this.sirenOn = false;
@@ -882,9 +882,14 @@ export class KuchindaGameEngine {
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
     };
+    this._onBlur = () => {
+      this.keys.clear();
+      this.touch = { throttle: 0, steer: 0, gas: false, brake: false, boost: false, steerLeft: false, steerRight: false };
+    };
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
     window.addEventListener('resize', this._onResize);
+    window.addEventListener('blur', this._onBlur);
   }
 
   updatePlayer(dt) {
@@ -921,15 +926,31 @@ export class KuchindaGameEngine {
       return;
     }
 
-    const fwd =
+    const forwardDot =
+      this.chassisBody.velocity.x * Math.sin(this.player.yaw) +
+      this.chassisBody.velocity.z * Math.cos(this.player.yaw);
+    const touchBrakingForward = this.touch.brake && forwardDot > 1.4;
+    const touchReverse = this.touch.brake && !touchBrakingForward;
+    const touchGas = this.touch.gas || (this.touch.boost && !touchReverse);
+    const fwd = THREE.MathUtils.clamp(
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
-      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) +
-      this.touch.throttle;
-    const steerIn =
+        (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) +
+        (touchGas ? 1 : 0) -
+        (touchReverse ? 0.82 : 0) +
+        this.touch.throttle,
+      -1,
+      1
+    );
+    const steerIn = THREE.MathUtils.clamp(
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
-      (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) +
-      this.touch.steer;
-    const brakeIn = this.keys.has('Space') || this.touch.brake;
+        (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) +
+        (this.touch.steerLeft ? 1 : 0) -
+        (this.touch.steerRight ? 1 : 0) +
+        this.touch.steer,
+      -1,
+      1
+    );
+    const brakeIn = this.keys.has('Space') || touchBrakingForward;
     const boostIn = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touch.boost) && this.boost > 2 && fwd > 0;
 
     if (boostIn) this.boost = Math.max(0, this.boost - dt * 28);
@@ -1436,6 +1457,7 @@ export class KuchindaGameEngine {
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('blur', this._onBlur);
     if (this._sparkInst) {
       this._sparkInst.geometry.dispose();
       this._sparkInst.material.dispose();

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import nipplejs from 'nipplejs';
 import gameLogger from './utils/gameLogger.js';
 import { FOOD_MENU } from './game/constants.js';
 import { KuchindaGameEngine } from './game/engine.js';
@@ -91,8 +90,8 @@ function GameApp() {
   const mountRef = useRef(null);
   const radarRef = useRef(null);
   const logSlotRef = useRef(null);
-  const joystickZoneRef = useRef(null);
   const engineRef = useRef(null);
+  const [activeBtns, setActiveBtns] = useState({});
 
   const [hud, setHud] = useState(INITIAL_HUD);
   const [logsOpen, setLogsOpen] = useState(false);
@@ -146,37 +145,38 @@ function GameApp() {
     return () => widget.destroy();
   }, [logsOpen]);
 
-  // Mount nipplejs virtual joystick on mobile/touch screens (zero scroll interference, clean unmount)
-  useEffect(() => {
-    if (!isTouch || !hud.running || !joystickZoneRef.current) return undefined;
-    const manager = nipplejs.create({
-      zone: joystickZoneRef.current,
-      mode: 'static',
-      position: { left: '50%', top: '50%' },
-      size: window.innerHeight <= 520 ? 74 : 84,
-      color: '#f59e0b',
-      restOpacity: 0.72,
-    });
-    manager.on('move', (_evt, data) => {
-      if (!data?.vector) return;
-      const steer = Math.max(-1, Math.min(1, -data.vector.x));
-      const throttle = Math.max(-1, Math.min(1, data.vector.y));
-      engineRef.current?.setTouchInput({ steer, throttle });
-    });
-    manager.on('end', () => {
-      engineRef.current?.setTouchInput({ steer: 0, throttle: 0 });
-    });
-    return () => manager.destroy();
-  }, [isTouch, hud.running]);
-
-  const holdTouch = (partialOn, partialOff) => ({
+  const holdTouchBtn = (key) => ({
     onPointerDown: (e) => {
       e.preventDefault();
-      engineRef.current?.setTouchInput(partialOn);
+      try {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore if unsupported
+      }
+      engineRef.current?.setTouchInput({ [key]: true });
+      setActiveBtns((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
     },
-    onPointerUp: () => engineRef.current?.setTouchInput(partialOff),
-    onPointerCancel: () => engineRef.current?.setTouchInput(partialOff),
-    onPointerLeave: () => engineRef.current?.setTouchInput(partialOff),
+    onPointerUp: (e) => {
+      e.preventDefault();
+      try {
+        e.currentTarget.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore if already released
+      }
+      engineRef.current?.setTouchInput({ [key]: false });
+      setActiveBtns((prev) => (!prev[key] ? prev : { ...prev, [key]: false }));
+    },
+    onPointerCancel: () => {
+      engineRef.current?.setTouchInput({ [key]: false });
+      setActiveBtns((prev) => (!prev[key] ? prev : { ...prev, [key]: false }));
+    },
+    onPointerLeave: (e) => {
+      if (e.buttons === 0) {
+        engineRef.current?.setTouchInput({ [key]: false });
+        setActiveBtns((prev) => (!prev[key] ? prev : { ...prev, [key]: false }));
+      }
+    },
+    onContextMenu: (e) => e.preventDefault(),
   });
 
   const energyColor = hud.energy > 45 ? '#22c55e' : hud.energy > 20 ? '#f59e0b' : '#ef4444';
@@ -720,63 +720,50 @@ function GameApp() {
             </div>
           </div>
 
-          {/* Auto-detected Mobile / iPhone Touch Controls powered by nipplejs */}
+          {/* Classic Racing Mobile / Touch Controls: L/R Steering + Brake/NOS/Gas */}
           {isTouch && (
             <div className="touch-controls">
-              <div className="nipple-zone" ref={joystickZoneRef} />
-              <div className="touch-col">
-                <div className="touch-group">
+              <div className="steer-group">
+                <button
+                  type="button"
+                  aria-label="Steer Left"
+                  className={`touch-btn steer ${activeBtns.steerLeft ? 'pressed' : ''}`}
+                  {...holdTouchBtn('steerLeft')}
+                >
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  aria-label="Steer Right"
+                  className={`touch-btn steer ${activeBtns.steerRight ? 'pressed' : ''}`}
+                  {...holdTouchBtn('steerRight')}
+                >
+                  ▶
+                </button>
+              </div>
+              <div className="pedal-cluster">
+                <button
+                  type="button"
+                  aria-label="Brake or Reverse"
+                  className={`touch-btn brake ${activeBtns.brake ? 'pressed' : ''}`}
+                  {...holdTouchBtn('brake')}
+                >
+                  BRK
+                </button>
+                <div className="gas-stack">
                   <button
                     type="button"
-                    className="touch-btn sm"
-                    onClick={() => setGarageOpen((p) => !p)}
-                  >
-                    GAR
-                  </button>
-                  <button
-                    type="button"
-                    className="touch-btn sm"
-                    onClick={() => engineRef.current?.toggleViewMode()}
-                  >
-                    CAM
-                  </button>
-                  <button
-                    type="button"
-                    className="touch-btn sm"
-                    onClick={() => engineRef.current?.triggerAction('horn')}
-                  >
-                    H
-                  </button>
-                  {hud.isEmergency && (
-                    <button
-                      type="button"
-                      className="touch-btn sm"
-                      style={{ background: hud.sirenOn ? '#dc2626' : undefined }}
-                      onClick={() => engineRef.current?.toggleSiren()}
-                    >
-                      🚨
-                    </button>
-                  )}
-                </div>
-                <div className="touch-group">
-                  <button
-                    type="button"
-                    className="touch-btn brake"
-                    {...holdTouch({ brake: true, throttle: -0.75 }, { brake: false, throttle: 0 })}
-                  >
-                    BRK
-                  </button>
-                  <button
-                    type="button"
-                    className="touch-btn boost"
-                    {...holdTouch({ boost: true, throttle: 1 }, { boost: false, throttle: 0 })}
+                    aria-label="NOS Boost"
+                    className={`touch-btn boost ${activeBtns.boost ? 'pressed' : ''}`}
+                    {...holdTouchBtn('boost')}
                   >
                     ⚡
                   </button>
                   <button
                     type="button"
-                    className="touch-btn gas"
-                    {...holdTouch({ throttle: 1 }, { throttle: 0 })}
+                    aria-label="Gas Accelerate"
+                    className={`touch-btn gas ${activeBtns.gas ? 'pressed' : ''}`}
+                    {...holdTouchBtn('gas')}
                   >
                     ▲
                   </button>

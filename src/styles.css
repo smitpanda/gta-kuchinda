@@ -601,8 +601,7 @@ body,
 .canvas-mount,
 .hud,
 .touch-controls,
-.touch-btn,
-.nipple-zone {
+.touch-btn {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -610,79 +609,95 @@ body,
   overscroll-behavior: none;
 }
 
-/* Mobile Touch Controls */
+/* Classic Racing Mobile Touch Controls */
 .touch-controls {
   position: absolute;
-  inset: auto 0 max(14px, env(safe-area-inset-bottom)) 0;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   pointer-events: none;
   z-index: 25;
 }
 
-.touch-group {
+.steer-group {
   display: flex;
-  gap: 8px;
+  gap: 14px;
   align-items: flex-end;
   pointer-events: auto;
 }
 
-.touch-col {
+.pedal-cluster {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: 14px;
   align-items: flex-end;
   pointer-events: auto;
+}
+
+.gas-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
 }
 
 .touch-btn {
-  width: 58px;
-  height: 58px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.34);
-  background: rgba(20, 20, 24, 0.76);
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  background: rgba(15, 23, 42, 0.78);
   color: #fff;
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 900;
   touch-action: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transition: transform 0.06s ease, filter 0.06s ease, box-shadow 0.06s ease;
 }
 
-.touch-btn.sm {
-  width: 44px;
-  height: 44px;
-  font-size: 11px;
+.touch-btn.steer {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  font-size: 26px;
+  color: #fef3c7;
+  background: rgba(15, 23, 42, 0.74);
+  border-color: rgba(251, 191, 36, 0.65);
 }
 
 .touch-btn.gas {
-  width: 64px;
-  height: 64px;
-  background: rgba(22, 163, 74, 0.84);
-  border-color: #4ade80;
-  font-size: 20px;
+  width: 76px;
+  height: 76px;
+  background: rgba(22, 163, 74, 0.88);
+  border-color: #86efac;
+  font-size: 26px;
 }
 
 .touch-btn.brake {
-  width: 52px;
-  height: 52px;
-  background: rgba(185, 28, 28, 0.78);
-  border-color: #f87171;
-  font-size: 11px;
+  width: 60px;
+  height: 60px;
+  background: rgba(220, 38, 38, 0.84);
+  border-color: #fca5a5;
+  font-size: 13px;
+  letter-spacing: 0.04em;
 }
 
 .touch-btn.boost {
-  width: 54px;
-  height: 54px;
-  background: rgba(217, 119, 6, 0.84);
-  border-color: #fbbf24;
+  width: 48px;
+  height: 48px;
+  background: rgba(234, 179, 8, 0.9);
+  border-color: #fef08a;
+  color: #1c100a;
+  font-size: 20px;
 }
 
-.touch-btn:active {
+.touch-btn:active,
+.touch-btn.pressed {
   transform: scale(0.91);
+  filter: brightness(1.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
 }
 
 .mobile-compact-hub {
@@ -781,18 +796,18 @@ body,
     display: none;
   }
   .bottom-left {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px);
-    left: 8px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 98px);
+    left: 10px;
   }
   .food-grid {
     grid-template-columns: repeat(3, 1fr);
   }
   .food-card {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 138px);
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 162px);
     width: min(94vw, 360px);
   }
   .enter-prompt {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 148px);
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 168px);
     font-size: 12px;
     padding: 8px 14px;
   }
@@ -803,10 +818,6 @@ body,
     max-width: 88vw;
     text-align: center;
   }
-  .nipple-zone {
-    width: 118px;
-    height: 118px;
-  }
 }
 
 /* Mobile Landscape (short viewport height <= 520px) */
@@ -816,8 +827,8 @@ body,
     height: 72px;
   }
   .bottom-left {
-    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 118px);
-    left: 8px;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 86px);
+    left: 10px;
   }
   .vehicle-chip {
     display: none;
@@ -826,18 +837,25 @@ body,
     width: 146px;
     padding: 4px 6px;
   }
-  .nipple-zone {
-    width: 98px;
-    height: 98px;
+  .touch-btn.steer {
+    width: 62px;
+    height: 62px;
+    font-size: 22px;
   }
   .touch-btn.gas {
-    width: 54px;
-    height: 54px;
+    width: 64px;
+    height: 64px;
+    font-size: 22px;
   }
-  .touch-btn.boost,
   .touch-btn.brake {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
+    font-size: 12px;
+  }
+  .touch-btn.boost {
+    width: 42px;
+    height: 42px;
+    font-size: 17px;
   }
 }
 
@@ -977,16 +995,4 @@ body,
 
 .promo-chip:hover {
   background: #b45309;
-}
-
-/* nipplejs Mobile Virtual Joystick Container */
-.nipple-zone {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  touch-action: none;
-  user-select: none;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.35);
-  border: 1px solid rgba(245, 158, 11, 0.42);
 }
