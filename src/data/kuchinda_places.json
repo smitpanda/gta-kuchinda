@@ -1,0 +1,1066 @@
+{
+  "town": "Kuchinda",
+  "district": "Sambalpur",
+  "state": "Odisha",
+  "pinCode": "768222",
+  "places": [
+    {
+      "id": "shri_annapurna_sweets_snacks",
+      "name": "Shri Annapurna Sweets and Snacks",
+      "type": "hub_restaurant_food_refill",
+      "zone": "Kusmi Road / Kundapasi",
+      "notes": "2 upper-floor shutters, immediately left of Bindal Tyres and Lubricants. Orders start from parking/dispatch zone; lower floor/adjacent shop is solid collision-only. ONLY hunger/health refill spot.",
+      "isPlayerSpawn": true,
+      "allowsFoodRefill": true,
+      "coords": {
+        "x": -12,
+        "z": 0
+      }
+    },
+    {
+      "id": "bindal_tyres",
+      "name": "Bindal Tyres and Lubricants",
+      "type": "auto_tyres",
+      "zone": "Kusmi Road, Kundapasi",
+      "coords": {
+        "x": 0,
+        "z": 0
+      }
+    },
+    {
+      "id": "mahi_interior",
+      "name": "Mahi Interior",
+      "type": "interior_business",
+      "zone": "Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 295,
+        "z": -185
+      }
+    },
+    {
+      "id": "a1_interior",
+      "name": "A1 Interior",
+      "type": "interior_business",
+      "zone": "Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 315,
+        "z": -195
+      }
+    },
+    {
+      "id": "kiran_seats",
+      "name": "Kiran Seats",
+      "type": "auto_seats",
+      "zone": "Kuchinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 70,
+        "z": -55
+      }
+    },
+    {
+      "id": "desh_dukan",
+      "name": "Desh Dukan",
+      "type": "general_store",
+      "zone": "Kuchinda Market",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 245,
+        "z": -170
+      }
+    },
+    {
+      "id": "quality_collection",
+      "name": "Quality Collection",
+      "type": "garments",
+      "zone": "Kuchinda Market",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 288,
+        "z": -205
+      }
+    },
+    {
+      "id": "quality_cloth_store",
+      "name": "Quality Cloth Store",
+      "type": "garments",
+      "zone": "Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 305,
+        "z": -220
+      }
+    },
+    {
+      "id": "pawan_garments",
+      "name": "Pawan Garments",
+      "type": "garments",
+      "zone": "Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 325,
+        "z": -235
+      }
+    },
+    {
+      "id": "bazar_kuchinda",
+      "name": "Bazar Kuchinda",
+      "type": "supermarket",
+      "zone": "Bamra Rd, Teli Kundaposi",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -112,
+        "z": -87
+      }
+    },
+    {
+      "id": "royal_galaxy_hotel",
+      "name": "Hotel Royal Galaxy",
+      "type": "hotel",
+      "zone": "Kuchinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 188,
+        "z": -137
+      }
+    },
+    {
+      "id": "oyo_royal_galaxy",
+      "name": "OYO Hotel Royal Galaxy",
+      "type": "hotel",
+      "zone": "Bypass Rd, Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 375,
+        "z": -337
+      }
+    },
+    {
+      "id": "hotel_sabitri_inn",
+      "name": "Hotel Sabitri Inn",
+      "type": "hotel",
+      "zone": "Harinarayan Complex, Bus Stand",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 405,
+        "z": -375
+      }
+    },
+    {
+      "id": "srusti_lodge",
+      "name": "Srusti Lodge",
+      "type": "hotel",
+      "zone": "Bypass Rd, Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 363,
+        "z": -312
+      }
+    },
+    {
+      "id": "rasoi_restaurant",
+      "name": "Rasoi Restaurant",
+      "type": "restaurant",
+      "zone": "Kuchinda-Jharsuguda Rd, Kundapasi",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -137,
+        "z": 63
+      }
+    },
+    {
+      "id": "hotel_deluxe",
+      "name": "Hotel Deluxe",
+      "type": "restaurant",
+      "zone": "SH 31, Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 163,
+        "z": -75
+      }
+    },
+    {
+      "id": "big_bowl_cafe",
+      "name": "Big Bowl Cafe",
+      "type": "cafe",
+      "zone": "Ghosa Rd, Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 275,
+        "z": -362
+      }
+    },
+    {
+      "id": "kuchinda_sambalpuri_bastralaya",
+      "name": "Kuchinda Sambalpuri Bastralaya",
+      "type": "garments",
+      "zone": "NH 200, Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 205,
+        "z": -187
+      }
+    },
+    {
+      "id": "sushil_kapda_dukan",
+      "name": "Sushil Kapda Dukan",
+      "type": "garments",
+      "zone": "Main Rd, Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 263,
+        "z": -195
+      }
+    },
+    {
+      "id": "dinesh_cloth_store",
+      "name": "Dinesh Cloth Store",
+      "type": "garments",
+      "zone": "Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 320,
+        "z": -255
+      }
+    },
+    {
+      "id": "lucky_store",
+      "name": "Lucky Store",
+      "type": "retail",
+      "zone": "Harinarayan Complex, Old Bus Stand",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 395,
+        "z": -370
+      }
+    },
+    {
+      "id": "sri_laxmi_general_store",
+      "name": "Sri Laxmi General Store",
+      "type": "general_store",
+      "zone": "Ward No 6, Near Axis Bank",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 145,
+        "z": -120
+      }
+    },
+    {
+      "id": "mangeram_super_bazar",
+      "name": "Mangeram Super Bazar",
+      "type": "supermarket",
+      "zone": "Kundapasi",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -75,
+        "z": 88
+      }
+    },
+    {
+      "id": "sri_vinayak_jewellers",
+      "name": "Sri Vinayak Jewellers",
+      "type": "jewellery",
+      "zone": "Singh Market Complex, Bus Stand",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 420,
+        "z": -395
+      }
+    },
+    {
+      "id": "sbi_mcc_kuchinda",
+      "name": "SBI MCC Kuchinda",
+      "type": "bank",
+      "zone": "Kuchinda-Bonaigarh Rd, Madanmohanpur",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 105,
+        "z": -95
+      }
+    },
+    {
+      "id": "axis_bank_kuchinda",
+      "name": "Axis Bank Kuchinda",
+      "type": "bank",
+      "zone": "Kuchinda-Bonaigarh Rd",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 138,
+        "z": -112
+      }
+    },
+    {
+      "id": "hdfc_bank_kuchinda",
+      "name": "HDFC Bank Kuchinda",
+      "type": "bank",
+      "zone": "Opp. Minor Irrigation Office",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 295,
+        "z": -287
+      }
+    },
+    {
+      "id": "canara_bank_kuchinda",
+      "name": "Canara Bank Kuchinda",
+      "type": "bank",
+      "zone": "Bypass Rd / Kuchinda-Bonaigarh Rd",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 345,
+        "z": -300
+      }
+    },
+    {
+      "id": "idfc_first_kuchinda",
+      "name": "IDFC First Bharat Kuchinda",
+      "type": "bank",
+      "zone": "Desh Colony High School Rd, Mahulpali",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 220,
+        "z": -387
+      }
+    },
+    {
+      "id": "hp_petrol_pump",
+      "name": "HP Petrol Pump (Ganpatrai Srikishen)",
+      "type": "petrol_pump",
+      "zone": "NH 200, Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 120,
+        "z": -355
+      }
+    },
+    {
+      "id": "indianoil_petrol_pump",
+      "name": "IndianOil Petrol Pump (Kuchinda Fuels)",
+      "type": "petrol_pump",
+      "zone": "Kundaposi, Near New Bus Stand",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 45,
+        "z": -30
+      }
+    },
+    {
+      "id": "singhbahini_fuels_bpcl",
+      "name": "Singhbahini Fuels (BPCL)",
+      "type": "petrol_pump",
+      "zone": "Deogarh Rd, Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 438,
+        "z": -237
+      }
+    },
+    {
+      "id": "laxmi_auto",
+      "name": "Laxmi Auto",
+      "type": "auto_parts",
+      "zone": "Rajiv Gandhi Rd",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 230,
+        "z": -110
+      }
+    },
+    {
+      "id": "hardware_gallery",
+      "name": "Hardware Gallery",
+      "type": "hardware",
+      "zone": "Deogarh Rd, Kundapasi",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 38,
+        "z": 70
+      }
+    },
+    {
+      "id": "mahamaya_trading",
+      "name": "Mahamaya Trading",
+      "type": "hardware",
+      "zone": "Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 280,
+        "z": -245
+      }
+    },
+    {
+      "id": "praman_electronics",
+      "name": "Praman Electronics",
+      "type": "electronics",
+      "zone": "Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 310,
+        "z": -270
+      }
+    },
+    {
+      "id": "shine_bright_electricals",
+      "name": "Shine Bright Electricals & Electronics",
+      "type": "electronics",
+      "zone": "Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 195,
+        "z": -155
+      }
+    },
+    {
+      "id": "murari_electronics",
+      "name": "Murari Electronics",
+      "type": "electronics",
+      "zone": "NH 200, Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 155,
+        "z": -212
+      }
+    },
+    {
+      "id": "sanjibani_hospital",
+      "name": "Sanjibani Hospital",
+      "type": "hospital",
+      "zone": "Near Rajiv Gandhi Chowk",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 215,
+        "z": -90
+      }
+    },
+    {
+      "id": "bhawani_medical_store",
+      "name": "Bhawani Medical Store",
+      "type": "medical",
+      "zone": "Singh Market Complex, Rajiv Gandhi Chowk",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 235,
+        "z": -105
+      }
+    },
+    {
+      "id": "ashirbad_medicine_store",
+      "name": "Ashirbad Medicine Store",
+      "type": "medical",
+      "zone": "Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 290,
+        "z": -260
+      }
+    },
+    {
+      "id": "subhashree_medicals",
+      "name": "Subhashree Medicals",
+      "type": "medical",
+      "zone": "Bypass Rd, Kochinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 355,
+        "z": -325
+      }
+    },
+    {
+      "id": "samaleswari_medical_store",
+      "name": "Samaleswari Medical Store",
+      "type": "medical",
+      "zone": "Kuldeep Complex, Kuchinda-Bonaigarh Rd",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 175,
+        "z": -130
+      }
+    },
+    {
+      "id": "civil_courts_kuchinda",
+      "name": "Civil Courts & SDJM Court Kuchinda",
+      "type": "court_landmark",
+      "zone": "Court Area, NH 200",
+      "hasTrafficPolice": true,
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 210,
+        "z": -45
+      }
+    },
+    {
+      "id": "sub_collector_office",
+      "name": "Sub-Collector & Tahasil Office Kuchinda",
+      "type": "govt_office",
+      "zone": "Pruseth Colony / Ghosha",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 338,
+        "z": -355
+      }
+    },
+    {
+      "id": "new_bus_stand_kuchinda",
+      "name": "New Bus Stand Kuchinda",
+      "type": "transit_hub",
+      "zone": "Kuchinda-Bonaigarh Rd, Kundapasi",
+      "hasTrafficLight": true,
+      "hasTrafficPolice": true,
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 25,
+        "z": -20
+      }
+    },
+    {
+      "id": "kuchinda_college_campus",
+      "name": "Kuchinda College Campus",
+      "type": "college",
+      "zone": "Kundapasi",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -55,
+        "z": -70
+      }
+    },
+    {
+      "id": "rajiv_gandhi_chowk",
+      "name": "Rajiv Gandhi Chowk",
+      "type": "chowk_signal",
+      "zone": "Kuchinda Town",
+      "hasTrafficLight": true,
+      "hasTrafficPolice": true,
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 225,
+        "z": -100
+      }
+    },
+    {
+      "id": "pancha_mukhi_chowk",
+      "name": "Pancha Mukhi Chowk",
+      "type": "chowk_signal",
+      "zone": "Kuchinda",
+      "hasTrafficLight": true,
+      "hasTrafficPolice": true,
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 100,
+        "z": -475
+      }
+    },
+    {
+      "id": "mandir_chowk",
+      "name": "Mandir Chowk",
+      "type": "chowk_signal",
+      "zone": "Kuchinda Town",
+      "hasTrafficLight": true,
+      "hasTrafficPolice": true,
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 350,
+        "z": -275
+      }
+    },
+    {
+      "id": "nac_chowk",
+      "name": "NAC Chowk",
+      "type": "chowk_signal",
+      "zone": "NAC Market / Bus Stand Stretch",
+      "hasTrafficLight": true,
+      "hasTrafficPolice": true,
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 450,
+        "z": -450
+      }
+    },
+    {
+      "id": "pani_tanki_pada",
+      "name": "Pani Tanki Pada",
+      "type": "residential_zone",
+      "zone": "Kuchinda Town",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 163,
+        "z": -325
+      }
+    },
+    {
+      "id": "ramjipada",
+      "name": "Ramjipada",
+      "type": "residential_zone",
+      "zone": "Kundapasi / Ramjipada",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -237,
+        "z": 213
+      }
+    },
+    {
+      "id": "bandubas",
+      "name": "Bandubas (St. Thomas School Rd)",
+      "type": "residential_zone",
+      "zone": "Bandubas",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -525,
+        "z": 400
+      }
+    },
+    {
+      "id": "spot_49",
+      "name": "49",
+      "type": "landmark",
+      "zone": "Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 380,
+        "z": -160
+      }
+    },
+    {
+      "id": "kalu_field",
+      "name": "Kalu Field",
+      "type": "open_field",
+      "zone": "Kuchinda",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -312,
+        "z": -112
+      },
+      "radius": 62
+    },
+    {
+      "id": "kuchinda_forest_zone",
+      "name": "Kuchinda Forest",
+      "type": "forest_patch",
+      "zone": "Outer Kuchinda Stretch",
+      "coords": {
+        "x": 505,
+        "z": -160
+      },
+      "radius": 90,
+      "treeCount": 140
+    },
+    {
+      "id": "broken_jhulta_steel_bridge",
+      "name": "Tuta Hua Jhulta Steel Bridge",
+      "type": "broken_suspension_bridge",
+      "zone": "River Stretch, Kuchinda",
+      "coords": {
+        "x": -425,
+        "z": 363
+      },
+      "endCoords": {
+        "x": -380,
+        "z": 430
+      },
+      "width": 8,
+      "isDamaged": true
+    }
+  ],
+  "environment": {
+    "waterBodies": [
+      {
+        "id": "kuchinda_river_stretch",
+        "name": "Kuchinda River Channel",
+        "type": "river_channel",
+        "coords": {
+          "x": -590,
+          "z": 288
+        },
+        "endCoords": {
+          "x": 100,
+          "z": 538
+        },
+        "width": 34
+      },
+      {
+        "id": "ramjipada_pond",
+        "name": "Ramjipada Pond",
+        "type": "pond_waterbody",
+        "coords": {
+          "x": -300,
+          "z": 162
+        },
+        "radius": 22
+      },
+      {
+        "id": "pani_tanki_pond",
+        "name": "Pani Tanki Pada Pond",
+        "type": "pond_waterbody",
+        "coords": {
+          "x": 118,
+          "z": -275
+        },
+        "radius": 16
+      },
+      {
+        "id": "mandir_chowk_pond",
+        "name": "Mandir Chowk Bandh",
+        "type": "pond_waterbody",
+        "coords": {
+          "x": 522,
+          "z": -305
+        },
+        "radius": 18
+      },
+      {
+        "id": "kundapasi_bandh_pond",
+        "name": "Kundapasi Small Pond",
+        "type": "pond_waterbody",
+        "coords": {
+          "x": -95,
+          "z": 182
+        },
+        "radius": 18
+      }
+    ],
+    "bridges": [
+      {
+        "id": "main_road_bridge",
+        "name": "Kuchinda Main Bridge",
+        "type": "bridge",
+        "coords": {
+          "x": -362,
+          "z": 338
+        },
+        "endCoords": {
+          "x": -312,
+          "z": 413
+        },
+        "width": 14
+      },
+      {
+        "id": "bandubas_culvert_bridge",
+        "name": "Bandubas Culvert Bridge",
+        "type": "bridge",
+        "coords": {
+          "x": -480,
+          "z": 300
+        },
+        "endCoords": {
+          "x": -445,
+          "z": 370
+        },
+        "width": 11
+      }
+    ],
+    "shortcuts": [
+      {
+        "id": "shortcut_ramjipada_kusmi",
+        "name": "Ramjipada–Kusmi Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -238,
+          "z": 212
+        },
+        "endCoords": {
+          "x": -26,
+          "z": 14
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_pani_tanki_rajiv",
+        "name": "Pani Tanki Back Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 163,
+          "z": -325
+        },
+        "endCoords": {
+          "x": 220,
+          "z": -120
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_mandir_nac",
+        "name": "Mandir–NAC Inner Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 350,
+          "z": -275
+        },
+        "endCoords": {
+          "x": 440,
+          "z": -430
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_bandubas_ramjipada",
+        "name": "Bandubas–Ramjipada Outer Cut",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -512,
+          "z": 380
+        },
+        "endCoords": {
+          "x": -255,
+          "z": 230
+        },
+        "width": 5.6,
+        "allowLargeCars": true
+      },
+      {
+        "id": "shortcut_bindal_busstand",
+        "name": "Bindal–Bus Stand Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -2,
+          "z": -12
+        },
+        "endCoords": {
+          "x": 25,
+          "z": -28
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_college_bazar",
+        "name": "College–Bazar Kuchinda Cut",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -55,
+          "z": -70
+        },
+        "endCoords": {
+          "x": -120,
+          "z": -90
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_bazar_kalu",
+        "name": "Teli Kundaposi–Kalu Field Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -130,
+          "z": -90
+        },
+        "endCoords": {
+          "x": -295,
+          "z": -110
+        },
+        "width": 5.6,
+        "allowLargeCars": true
+      },
+      {
+        "id": "shortcut_rasoi_mangeram",
+        "name": "Rasoi–Mangeram Back Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -137,
+          "z": 63
+        },
+        "endCoords": {
+          "x": -75,
+          "z": 88
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_mangeram_hardware",
+        "name": "Kundapasi–Hardware Gallery Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": -70,
+          "z": 85
+        },
+        "endCoords": {
+          "x": 40,
+          "z": 70
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_sbi_axis",
+        "name": "Madanmohanpur Bank Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 105,
+          "z": -95
+        },
+        "endCoords": {
+          "x": 155,
+          "z": -120
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_deluxe_court",
+        "name": "Hotel Deluxe–Court Cut",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 163,
+          "z": -75
+        },
+        "endCoords": {
+          "x": 210,
+          "z": -45
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_royal_bastralaya",
+        "name": "Royal Galaxy–Bastralaya Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 188,
+          "z": -137
+        },
+        "endCoords": {
+          "x": 210,
+          "z": -190
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_murari_panitanki",
+        "name": "Murari–Pani Tanki Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 155,
+          "z": -212
+        },
+        "endCoords": {
+          "x": 163,
+          "z": -320
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_desh_quality",
+        "name": "Market Cloth Inner Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 245,
+          "z": -170
+        },
+        "endCoords": {
+          "x": 320,
+          "z": -230
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_interior_spot49",
+        "name": "Interior–Spot 49 Bypass Cut",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 315,
+          "z": -195
+        },
+        "endCoords": {
+          "x": 380,
+          "z": -160
+        },
+        "width": 5.6,
+        "allowLargeCars": true
+      },
+      {
+        "id": "shortcut_spot49_bpcl",
+        "name": "Spot 49–Deogarh Fuel Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 380,
+          "z": -160
+        },
+        "endCoords": {
+          "x": 438,
+          "z": -237
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_mahamaya_hdfc",
+        "name": "Mahamaya–HDFC Back Lane",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 280,
+          "z": -245
+        },
+        "endCoords": {
+          "x": 295,
+          "z": -295
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_bigbowl_idfc",
+        "name": "Ghosa–Mahulpali Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 275,
+          "z": -362
+        },
+        "endCoords": {
+          "x": 220,
+          "z": -387
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      },
+      {
+        "id": "shortcut_hp_panchamukhi",
+        "name": "HP Pump–Pancha Mukhi Cut",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 120,
+          "z": -355
+        },
+        "endCoords": {
+          "x": 100,
+          "z": -470
+        },
+        "width": 5.6,
+        "allowLargeCars": true
+      },
+      {
+        "id": "shortcut_subcollector_busstand",
+        "name": "Tahasil–Old Bus Stand Gali",
+        "type": "shortcut_lane",
+        "coords": {
+          "x": 338,
+          "z": -355
+        },
+        "endCoords": {
+          "x": 405,
+          "z": -375
+        },
+        "width": 4.5,
+        "allowLargeCars": false
+      }
+    ]
+  },
+  "scaleMeta": {
+    "worldSize": 1200,
+    "metersPerUnit": 3.3333,
+    "displaySizeKm": "4 km x 4 km",
+    "bounds": {
+      "minX": -600,
+      "maxX": 600,
+      "minZ": -600,
+      "maxZ": 600
+    }
+  }
+}

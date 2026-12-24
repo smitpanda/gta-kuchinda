@@ -1,0 +1,4 @@
+{
+  "_comment": "Drop custom .glb models in public/models/ (e.g. tata_safari.glb) and map their key here for automatic GLTFLoader loading.",
+  "models": {}
+}

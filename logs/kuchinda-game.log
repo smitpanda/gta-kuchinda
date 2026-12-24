@@ -1,0 +1,7 @@
+# GTA: Kuchinda — Shri Annapurna Edition
+# Local Game Event Log (logs/kuchinda-game.log)
+# Format: [ISO_TIMESTAMP] [LEVEL] [CATEGORY] message | {json_meta}
+# Categories: SYSTEM, ORDER, FOOD_REFILL, SHORTCUT, RESPAWN, TRAFFIC_POLICE, ERROR
+# Local-only: downloaded from the in-game log bag (src/utils/gameLogger.js) and read via mcp/kuchinda-log-mcp.js
+# ----------------------------------------------------------------------------
+[2026-12-24T00:00:00.000Z] [INFO] [SYSTEM] Log initialized for GTA: Kuchinda — Shri Annapurna Edition | {"hub":"shri_annapurna_sweets_snacks","pinCode":"768222"}

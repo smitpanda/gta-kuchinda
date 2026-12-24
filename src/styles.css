@@ -1,0 +1,834 @@
+:root {
+  --bg-glass: rgba(16, 14, 13, 0.78);
+  --border-amber: rgba(245, 158, 11, 0.45);
+  --accent: #f59e0b;
+  --accent-bright: #fbbf24;
+  --text: #fafaf9;
+  --muted: #d6d3d1;
+  --good: #22c55e;
+  --danger: #ef4444;
+  --info: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #14110f;
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+}
+
+.game-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.game-shell.turbo-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow: inset 0 0 65px rgba(56, 189, 248, 0.45), inset 0 0 28px rgba(245, 158, 11, 0.35);
+}
+
+.canvas-mount {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.canvas-mount canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Title Overlay */
+.title-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgba(20, 15, 12, 0.35), rgba(12, 10, 9, 0.86));
+  text-align: center;
+}
+
+.title-card {
+  max-width: 520px;
+  width: 100%;
+  padding: 28px 26px;
+  border-radius: 18px;
+  background: rgba(18, 15, 13, 0.86);
+  border: 1px solid var(--border-amber);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.title-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: var(--accent-bright);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title-card h1 {
+  margin: 12px 0 4px;
+  font-size: clamp(28px, 6vw, 42px);
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  color: #fef3c7;
+}
+
+.title-sub {
+  margin: 0 0 18px;
+  color: var(--accent-bright);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.title-desc {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.title-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(39, 39, 42, 0.92);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #14110f;
+  border-color: #fbbf24;
+}
+
+.controls-legend {
+  margin-top: 18px;
+  font-size: 11.5px;
+  color: #a8a29e;
+  line-height: 1.65;
+}
+
+.controls-legend kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #fef3c7;
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+}
+
+/* In-Game HUD */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud button,
+.hud .interactive {
+  pointer-events: auto;
+}
+
+.hud-panel {
+  background: var(--bg-glass);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+}
+
+.top-left {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stats-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--bg-glass);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-cash {
+  color: #4ade80;
+}
+
+.stat-score {
+  color: var(--accent-bright);
+}
+
+.stat-streak {
+  color: #fb923c;
+}
+
+.stat-turbo {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(8, 47, 73, 0.85);
+}
+
+.bars-box {
+  padding: 8px 10px;
+  width: 224px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bar-label {
+  width: 48px;
+}
+
+.bar-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.18s ease;
+}
+
+.wanted-box {
+  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(69, 10, 10, 0.85);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.star-on {
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+}
+
+.star-off {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+/* Top Right */
+.top-right {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.mini-toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.chip-btn {
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--bg-glass);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.chip-btn.active {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.order-card {
+  width: 248px;
+  padding: 10px 12px;
+  border-color: var(--border-amber);
+}
+
+.order-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-bright);
+  text-transform: uppercase;
+}
+
+.order-dest {
+  margin: 4px 0 2px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.order-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.order-timer {
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-timer.low {
+  color: #f87171;
+}
+
+.order-action-btn {
+  width: 100%;
+  margin-top: 8px;
+  cursor: pointer;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fef3c7;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.order-action-btn.primary {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border-color: #4ade80;
+  color: #052e16;
+}
+
+.enter-prompt {
+  position: absolute;
+  bottom: 124px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: pointer;
+  border: 1.5px solid #fbbf24;
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: rgba(20, 16, 12, 0.92);
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  z-index: 26;
+  white-space: nowrap;
+}
+
+.enter-prompt.exit {
+  bottom: 24px;
+  border-color: rgba(255, 255, 255, 0.28);
+  font-size: 12px;
+  padding: 7px 14px;
+}
+
+.enter-prompt kbd {
+  background: #f59e0b;
+  color: #14110f;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+/* Log Drawer */
+.log-drawer {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  z-index: 30;
+  max-width: min(92vw, 430px);
+}
+
+/* Bottom Left Radar */
+.bottom-left {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.radar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.radar-canvas {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+}
+
+.target-readout {
+  max-width: 164px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--bg-glass);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  text-align: center;
+}
+
+.target-readout strong {
+  color: var(--accent-bright);
+}
+
+.vehicle-chip {
+  padding: 7px 11px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.speed-num {
+  font-size: 19px;
+  font-weight: 900;
+  color: #fef3c7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Food Refill Menu at Shri Annapurna */
+.food-card {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 470px);
+  padding: 10px 12px;
+  border-color: var(--border-amber);
+  background: rgba(24, 16, 12, 0.92);
+  z-index: 25;
+}
+
+.food-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-bright);
+  margin-bottom: 8px;
+}
+
+.food-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.food-btn {
+  cursor: pointer;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.food-btn:hover {
+  background: rgba(245, 158, 11, 0.25);
+}
+
+.food-btn span {
+  display: block;
+}
+
+.food-price {
+  color: #4ade80;
+  margin-top: 2px;
+}
+
+/* Toast & Banners */
+.toast {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(18, 16, 14, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 12.5px;
+  font-weight: 700;
+  max-width: 90vw;
+  text-align: center;
+  z-index: 28;
+}
+
+.toast.good {
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+.toast.warn {
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+.toast.danger {
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.event-banner {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 28px;
+  border-radius: 14px;
+  background: rgba(69, 10, 10, 0.94);
+  border: 2px solid #ef4444;
+  text-align: center;
+  z-index: 35;
+  min-width: 280px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+
+.event-banner.energy {
+  background: rgba(67, 20, 7, 0.94);
+  border-color: #f59e0b;
+}
+
+.event-banner.delivery {
+  background: rgba(5, 46, 22, 0.94);
+  border-color: #22c55e;
+}
+
+.event-banner h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  color: #fef08a;
+}
+
+.event-banner p {
+  margin: 0;
+  font-size: 13px;
+  color: #fafaf9;
+}
+
+/* Mobile Touch Controls */
+.touch-controls {
+  position: absolute;
+  inset: auto 0 14px 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 14px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.touch-group {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+
+.touch-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.touch-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(20, 20, 24, 0.68);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  touch-action: none;
+}
+
+.touch-btn.sm {
+  width: 44px;
+  height: 44px;
+  font-size: 11px;
+}
+
+.touch-btn.gas {
+  background: rgba(22, 163, 74, 0.72);
+  border-color: #4ade80;
+}
+
+.touch-btn.boost {
+  background: rgba(217, 119, 6, 0.78);
+  border-color: #fbbf24;
+}
+
+.touch-btn:active {
+  transform: scale(0.92);
+}
+
+@media (max-width: 760px) {
+  .radar-canvas {
+    width: 96px;
+    height: 96px;
+  }
+  .vehicle-chip {
+    display: none;
+  }
+  .bars-box {
+    width: 172px;
+  }
+  .order-card {
+    width: 205px;
+    padding: 8px 10px;
+  }
+  .bottom-left {
+    bottom: 132px;
+    left: 10px;
+  }
+  .food-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .food-card {
+    bottom: 138px;
+  }
+  .enter-prompt {
+    bottom: 146px;
+    font-size: 12px;
+  }
+}
+
+/* Grouped Garage / 16-Vehicle Picker Drawer */
+.garage-drawer {
+  width: min(92vw, 312px);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.garage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fde68a;
+}
+
+.garage-close {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.garage-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.garage-tab {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.65);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.garage-tab.active {
+  background: #f59e0b;
+  color: #1c100a;
+  border-color: #fde047;
+}
+
+.garage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.garage-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.6);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+}
+
+.garage-item.active {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.garage-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+}
+
+.garage-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.garage-info strong {
+  font-size: 12px;
+}
+
+.garage-info small {
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.chip-btn.siren-active {
+  background: linear-gradient(90deg, #dc2626, #2563eb);
+  border-color: #fde047;
+  color: #ffffff;
+  animation: sirenPulse 0.45s infinite alternate;
+}
+
+@keyframes sirenPulse {
+  from {
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
+  }
+  to {
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.9);
+  }
+}
+
+/* Shri Annapurna Promo Specials Grid */
+.promo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.promo-chip {
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(124, 45, 18, 0.65);
+  color: #fef3c7;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.promo-chip:hover {
+  background: #b45309;
+}
+
+/* nipplejs Mobile Virtual Joystick Container */
+.nipple-zone {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  touch-action: none;
+  user-select: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}

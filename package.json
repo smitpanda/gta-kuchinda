@@ -1,0 +1,24 @@
+{
+  "name": "gta-kuchinda",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GTA: Kuchinda — Shri Annapurna Edition (React + Vite + Three.js open-world delivery game)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "nipplejs": "^1.0.4",
+    "osmtogeojson": "^3.0.0-beta.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
