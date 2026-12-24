@@ -91,7 +91,6 @@ function GameApp() {
   const radarRef = useRef(null);
   const logSlotRef = useRef(null);
   const engineRef = useRef(null);
-  const [activeBtns, setActiveBtns] = useState({});
 
   const [hud, setHud] = useState(INITIAL_HUD);
   const [logsOpen, setLogsOpen] = useState(false);
@@ -153,8 +152,8 @@ function GameApp() {
       } catch {
         // Ignore if unsupported
       }
+      e.currentTarget.classList.add('pressed');
       engineRef.current?.setTouchInput({ [key]: true });
-      setActiveBtns((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
     },
     onPointerUp: (e) => {
       e.preventDefault();
@@ -163,17 +162,17 @@ function GameApp() {
       } catch {
         // Ignore if already released
       }
+      e.currentTarget.classList.remove('pressed');
       engineRef.current?.setTouchInput({ [key]: false });
-      setActiveBtns((prev) => (!prev[key] ? prev : { ...prev, [key]: false }));
     },
-    onPointerCancel: () => {
+    onPointerCancel: (e) => {
+      e.currentTarget.classList.remove('pressed');
       engineRef.current?.setTouchInput({ [key]: false });
-      setActiveBtns((prev) => (!prev[key] ? prev : { ...prev, [key]: false }));
     },
     onPointerLeave: (e) => {
       if (e.buttons === 0) {
+        e.currentTarget.classList.remove('pressed');
         engineRef.current?.setTouchInput({ [key]: false });
-        setActiveBtns((prev) => (!prev[key] ? prev : { ...prev, [key]: false }));
       }
     },
     onContextMenu: (e) => e.preventDefault(),
@@ -727,7 +726,7 @@ function GameApp() {
                 <button
                   type="button"
                   aria-label="Steer Left"
-                  className={`touch-btn steer ${activeBtns.steerLeft ? 'pressed' : ''}`}
+                  className="touch-btn steer"
                   {...holdTouchBtn('steerLeft')}
                 >
                   ◀
@@ -735,7 +734,7 @@ function GameApp() {
                 <button
                   type="button"
                   aria-label="Steer Right"
-                  className={`touch-btn steer ${activeBtns.steerRight ? 'pressed' : ''}`}
+                  className="touch-btn steer"
                   {...holdTouchBtn('steerRight')}
                 >
                   ▶
@@ -745,7 +744,7 @@ function GameApp() {
                 <button
                   type="button"
                   aria-label="Brake or Reverse"
-                  className={`touch-btn brake ${activeBtns.brake ? 'pressed' : ''}`}
+                  className="touch-btn brake"
                   {...holdTouchBtn('brake')}
                 >
                   BRK
@@ -754,7 +753,7 @@ function GameApp() {
                   <button
                     type="button"
                     aria-label="NOS Boost"
-                    className={`touch-btn boost ${activeBtns.boost ? 'pressed' : ''}`}
+                    className="touch-btn boost"
                     {...holdTouchBtn('boost')}
                   >
                     ⚡
@@ -762,7 +761,7 @@ function GameApp() {
                   <button
                     type="button"
                     aria-label="Gas Accelerate"
-                    className={`touch-btn gas ${activeBtns.gas ? 'pressed' : ''}`}
+                    className="touch-btn gas"
                     {...holdTouchBtn('gas')}
                   >
                     ▲

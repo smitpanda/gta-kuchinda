@@ -99,6 +99,9 @@ export class KuchindaGameEngine {
     this._camTarget = new THREE.Vector3();
     this._camLook = new THREE.Vector3();
     this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._tmpUp = new THREE.Vector3(0, 1, 0);
+    this._lastDustTime = 0;
+    this._nearPool = [];
     this.fps = 60;
     this._fpsFrames = 0;
     this._fpsTimer = 0;
@@ -208,6 +211,18 @@ export class KuchindaGameEngine {
     );
     this._sparkInst.frustumCulled = false;
     this.scene.add(this._sparkInst);
+  }
+
+  spawnDust(x, z) {
+    if (!this._dustItems || this.elapsed - this._lastDustTime < 0.075) return;
+    this._lastDustTime = this.elapsed;
+    const it = this._dustItems[this._dustIdx];
+    this._dustIdx = (this._dustIdx + 1) % this._dustCount;
+    it.x = x + (Math.random() - 0.5) * 1.1;
+    it.y = 0.72;
+    it.z = z + (Math.random() - 0.5) * 1.1;
+    it.life = 0.52;
+    it.s = 0.65 + Math.random() * 0.4;
   }
 
   spawnSpark(x, z) {
@@ -347,22 +362,26 @@ export class KuchindaGameEngine {
   syncNearbyBuildingColliders(px, pz) {
     const all = this.world.bgBuildingColliders || [];
     if (!all.length || !this._bgColliderPool?.length) return;
-    const near = [];
+    const near = this._nearPool;
+    near.length = 0;
     const maxSq = 58 * 58;
     for (let i = 0; i < all.length; i += 1) {
       const b = all[i];
-      const dSq = (b.x - px) ** 2 + (b.z - pz) ** 2;
-      if (dSq <= maxSq) near.push({ b, dSq });
+      const dSq = (b.x - px) * (b.x - px) + (b.z - pz) * (b.z - pz);
+      if (dSq <= maxSq) {
+        b._dSq = dSq;
+        near.push(b);
+      }
     }
-    near.sort((a, b) => a.dSq - b.dSq);
+    near.sort((a, b) => a._dSq - b._dSq);
     for (let i = 0; i < this._bgColliderPool.length; i += 1) {
       const body = this._bgColliderPool[i];
-      const entry = near[i];
-      if (!entry) {
+      const b = near[i];
+      if (!b) {
         body.position.set(0, -100, 0);
         continue;
       }
-      const { x, z, hw, hd, yaw, h } = entry.b;
+      const { x, z, hw, hd, yaw, h } = b;
       body.shapes[0].halfExtents.set(Math.max(1, hw), Math.max(2, h * 0.5), Math.max(1, hd));
       body.shapes[0].updateConvexPolyhedronRepresentation?.();
       body.updateBoundingRadius();
@@ -839,8 +858,9 @@ export class KuchindaGameEngine {
     if (action === 'siren') this.toggleSiren();
     if (action === 'enterExit') this.toggleViewMode();
     if (action === 'respawn') {
-      const upVec = new THREE.Vector3(0, 1, 0).applyQuaternion(this.vehicleObj?.root.quaternion || new THREE.Quaternion());
-      if (upVec.y < 0.55) {
+      this._tmpUp.set(0, 1, 0);
+      if (this.vehicleObj?.root) this._tmpUp.applyQuaternion(this.vehicleObj.root.quaternion);
+      if (this._tmpUp.y < 0.55) {
         this.antiFlip();
       } else {
         this.spawnVehicle(this.vehicleId, false);
@@ -902,7 +922,7 @@ export class KuchindaGameEngine {
       for (let i = 0; i < 4; i += 1) this.raycastVehicle.setBrake(p.brakeForce * 0.4, i);
       this.raycastVehicle.applyEngineForce(0, 2);
       this.raycastVehicle.applyEngineForce(0, 3);
-      this.physicsWorld.step(1 / 60, dt, 2);
+      this.physicsWorld.step(1 / 60, dt, 3);
       this.syncVehicleVisual(dt, 0, false);
       // Tip ENTIRE two-wheeler (body + wheels) visually flat onto its side!
       const tip = THREE.MathUtils.lerp(this.vehicleObj.body.rotation.z, this.fallSide * 1.32, Math.min(1, dt * 7.5));
@@ -982,8 +1002,8 @@ export class KuchindaGameEngine {
     this.raycastVehicle.setSteeringValue(steerAngle, 1);
     for (let i = 0; i < 4; i += 1) this.raycastVehicle.setBrake(brake, i);
 
-    // Fixed timestep 1/60 with maxSubSteps = 2 prevents spiral-of-death lag spikes & wall tunneling
-    this.physicsWorld.step(1 / 60, dt, 2);
+    // Fixed timestep 1/60 with maxSubSteps = 3 prevents spiral-of-death lag spikes & wall tunneling
+    this.physicsWorld.step(1 / 60, dt, 3);
 
     // Sync proximity static CANNON.Box pool around player every 0.25s (solid collisions on nearby town houses!)
     this._bgSyncTimer += dt;
@@ -1031,7 +1051,7 @@ export class KuchindaGameEngine {
     if (brakeIn && speedKmh > 28) {
       this.sound.playBrakeScreech();
       this.spawnDust(this.player.x, this.player.z);
-    } else if (boostIn && speedKmh > 22 && Math.random() < dt * 14) {
+    } else if (boostIn && speedKmh > 22) {
       this.spawnDust(this.player.x, this.player.z);
     }
     this.completeDeliveryCheck(dt);

@@ -19,6 +19,7 @@ export class SoundEngine {
     this.unlocked = false;
     this._lastScreech = 0;
     this._lastCrash = 0;
+    this._screechBuffer = null;
   }
 
   unlock() {
@@ -62,6 +63,15 @@ export class SoundEngine {
     this.sirenGain.connect(this.master);
     this.sirenOsc.start();
 
+    // Pre-generate one reusable brake-screech noise buffer (zero allocation during braking!)
+    const screechLen = Math.floor(this.ctx.sampleRate * 0.16);
+    const screechBuf = this.ctx.createBuffer(1, screechLen, this.ctx.sampleRate);
+    const screechData = screechBuf.getChannelData(0);
+    for (let i = 0; i < screechLen; i += 1) {
+      screechData[i] = (Math.random() * 2 - 1) * (1 - i / screechLen);
+    }
+    this._screechBuffer = screechBuf;
+
     this.unlocked = true;
     this.setRadioMode(this.radioMode);
   }
@@ -79,7 +89,7 @@ export class SoundEngine {
   }
 
   updateEngine(inVehicle, speedRatio, category = 'car', isEv = false) {
-    if (!this.ctx || !this.engineGain) return;
+    if (!this.ctx || !this.engineGain || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     if (!inVehicle || category === 'cycle' || this.muted) {
       this.engineGain.gain.setTargetAtTime(0, now, 0.08);
@@ -110,7 +120,7 @@ export class SoundEngine {
   }
 
   updateSiren(active, time, mode = 'police') {
-    if (!this.ctx || !this.sirenGain) return;
+    if (!this.ctx || !this.sirenGain || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     if (!active || this.muted) {
       this.sirenGain.gain.setTargetAtTime(0, now, 0.1);
@@ -129,16 +139,12 @@ export class SoundEngine {
   }
 
   playBrakeScreech() {
-    if (!this.ctx || this.muted) return;
+    if (!this.ctx || this.muted || this.ctx.state !== 'running' || !this._screechBuffer) return;
     const now = this.ctx.currentTime;
-    if (now - this._lastScreech < 0.45) return;
+    if (now - this._lastScreech < 0.55) return;
     this._lastScreech = now;
-    const len = Math.floor(this.ctx.sampleRate * 0.16);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
     const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this._screechBuffer;
     const bp = this.ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.setValueAtTime(1650, now);
@@ -149,7 +155,13 @@ export class SoundEngine {
     src.connect(bp);
     bp.connect(g);
     g.connect(this.master);
+    src.onended = () => {
+      src.disconnect();
+      bp.disconnect();
+      g.disconnect();
+    };
     src.start(now);
+    src.stop(now + 0.17);
   }
 
   playHorn(baseFreq = 360) {
