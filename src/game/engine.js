@@ -52,8 +52,8 @@ const QUALITY_PRESETS = {
   },
   mobile: {
     label: 'Mobile',
-    dprCap: 1.15,
-    shadows: true,
+    dprCap: 1.5,
+    shadows: false, // disable heavy real-time shadow maps on mobile/iPhone for smooth 60 FPS
     softShadows: false,
     shadowSize: 512,
     shadowRange: 36,
@@ -62,8 +62,8 @@ const QUALITY_PRESETS = {
     useLightbarLights: false,
     maxTraffic: 8,
     maxPeds: 12,
-    cameraFar: 1700,
-    labelCull: 260,
+    cameraFar: 1650,
+    labelCull: 220,
     fogDay: 0.00145,
     fogNight: 0.0019,
   },

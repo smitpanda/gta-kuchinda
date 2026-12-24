@@ -595,15 +595,31 @@ body,
   color: #fafaf9;
 }
 
+html,
+body,
+.game-shell,
+.canvas-mount,
+.hud,
+.touch-controls,
+.touch-btn,
+.nipple-zone {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
 /* Mobile Touch Controls */
 .touch-controls {
   position: absolute;
-  inset: auto 0 14px 0;
+  inset: auto 0 max(14px, env(safe-area-inset-bottom)) 0;
   display: flex;
   justify-content: space-between;
-  padding: 0 14px;
+  align-items: flex-end;
+  padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   pointer-events: none;
-  z-index: 20;
+  z-index: 25;
 }
 
 .touch-group {
@@ -618,18 +634,22 @@ body,
   flex-direction: column;
   gap: 8px;
   align-items: flex-end;
+  pointer-events: auto;
 }
 
 .touch-btn {
-  width: 52px;
-  height: 52px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(20, 20, 24, 0.68);
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: rgba(20, 20, 24, 0.76);
   color: #fff;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .touch-btn.sm {
@@ -639,47 +659,185 @@ body,
 }
 
 .touch-btn.gas {
-  background: rgba(22, 163, 74, 0.72);
+  width: 64px;
+  height: 64px;
+  background: rgba(22, 163, 74, 0.84);
   border-color: #4ade80;
+  font-size: 20px;
+}
+
+.touch-btn.brake {
+  width: 52px;
+  height: 52px;
+  background: rgba(185, 28, 28, 0.78);
+  border-color: #f87171;
+  font-size: 11px;
 }
 
 .touch-btn.boost {
-  background: rgba(217, 119, 6, 0.78);
+  width: 54px;
+  height: 54px;
+  background: rgba(217, 119, 6, 0.84);
   border-color: #fbbf24;
 }
 
 .touch-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.91);
 }
 
-@media (max-width: 760px) {
+.mobile-compact-hub {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.mobile-menu-panel {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+  max-width: 224px;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+/* Portrait & Narrow Mobile Screens (iPhone / Android <= 768px) */
+@media (max-width: 768px) {
+  .top-right {
+    top: max(8px, env(safe-area-inset-top));
+    right: 8px;
+    left: 8px;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .mini-toolbar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .chip-btn {
+    padding: 5px 8px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .top-left {
+    top: calc(max(8px, env(safe-area-inset-top)) + 40px);
+    left: 8px;
+    gap: 4px;
+  }
+  .stats-row {
+    gap: 4px;
+  }
+  .stat-pill {
+    padding: 4px 7px;
+    font-size: 10.5px;
+    border-radius: 8px;
+  }
+  .bars-box {
+    width: 148px;
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  .bar-label {
+    width: 38px;
+    font-size: 9.5px;
+  }
+  .order-card {
+    width: min(56vw, 200px);
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .order-dest {
+    font-size: 12px;
+  }
+  .order-meta {
+    font-size: 10px;
+  }
+  .garage-drawer {
+    width: min(94vw, 290px);
+    max-height: 55vh;
+    overflow-y: auto;
+  }
   .radar-canvas {
-    width: 96px;
-    height: 96px;
+    width: 82px;
+    height: 82px;
+  }
+  .target-readout {
+    max-width: 110px;
+    font-size: 9.5px;
+    padding: 3px 5px;
   }
   .vehicle-chip {
     display: none;
   }
-  .bars-box {
-    width: 172px;
-  }
-  .order-card {
-    width: 205px;
-    padding: 8px 10px;
-  }
   .bottom-left {
-    bottom: 132px;
-    left: 10px;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px);
+    left: 8px;
   }
   .food-grid {
     grid-template-columns: repeat(3, 1fr);
   }
   .food-card {
-    bottom: 138px;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 138px);
+    width: min(94vw, 360px);
   }
   .enter-prompt {
-    bottom: 146px;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 148px);
     font-size: 12px;
+    padding: 8px 14px;
+  }
+  .toast {
+    top: calc(max(8px, env(safe-area-inset-top)) + 132px);
+    font-size: 11.5px;
+    padding: 5px 10px;
+    max-width: 88vw;
+    text-align: center;
+  }
+  .nipple-zone {
+    width: 118px;
+    height: 118px;
+  }
+}
+
+/* Mobile Landscape (short viewport height <= 520px) */
+@media (max-height: 520px) and (max-width: 960px) {
+  .radar-canvas {
+    width: 72px;
+    height: 72px;
+  }
+  .bottom-left {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 118px);
+    left: 8px;
+  }
+  .vehicle-chip {
+    display: none;
+  }
+  .bars-box {
+    width: 146px;
+    padding: 4px 6px;
+  }
+  .nipple-zone {
+    width: 98px;
+    height: 98px;
+  }
+  .touch-btn.gas {
+    width: 54px;
+    height: 54px;
+  }
+  .touch-btn.boost,
+  .touch-btn.brake {
+    width: 46px;
+    height: 46px;
   }
 }
 

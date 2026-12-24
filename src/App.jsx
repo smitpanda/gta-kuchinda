@@ -100,6 +100,8 @@ function GameApp() {
   const [garageOpen, setGarageOpen] = useState(false);
   const [garageTab, setGarageTab] = useState('cars');
   const [promoOpen, setPromoOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hubExpanded, setHubExpanded] = useState(() => !detectTouchDevice());
   const [isTouch, setIsTouch] = useState(detectTouchDevice);
   const [initError, setInitError] = useState(null);
 
@@ -151,7 +153,7 @@ function GameApp() {
       zone: joystickZoneRef.current,
       mode: 'static',
       position: { left: '50%', top: '50%' },
-      size: 96,
+      size: window.innerHeight <= 520 ? 74 : 84,
       color: '#f59e0b',
       restOpacity: 0.72,
     });
@@ -291,70 +293,139 @@ function GameApp() {
             )}
           </div>
 
-          {/* Top Right: Mode, Radio, Logs & Active Order */}
+          {/* Top Right: Compact Mobile Bar (Zero Overlap!) or Full Desktop Bar */}
           <div className="top-right">
-            <div className="mini-toolbar">
-              <button
-                type="button"
-                className={`chip-btn ${hud.mode === 'delivery' ? 'active' : ''}`}
-                onClick={() => engineRef.current?.toggleViewMode()}
-              >
-                {hud.mode === 'delivery' ? 'Street View' : 'Aerial View'}
-              </button>
-              <button
-                type="button"
-                className={`chip-btn ${!hud.soundMuted ? 'active' : ''}`}
-                onClick={() => engineRef.current?.toggleMute()}
-                title="Mute / Unmute All Game Audio"
-              >
-                {hud.soundMuted ? '🔇 Muted' : '🔊 Sound'}
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => engineRef.current?.toggleRadio()}
-              >
-                ♪ {hud.radioMode.toUpperCase()}
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => engineRef.current?.cycleQuality()}
-                title="Switch Graphics Quality (60 FPS / PC High / Mobile)"
-              >
-                ⚙ {hud.quality}
-              </button>
-              <button
-                type="button"
-                className={`chip-btn ${hud.timeOfDay === 'night' ? 'active' : ''}`}
-                onClick={() => engineRef.current?.toggleDayNight()}
-              >
-                {hud.timeOfDay === 'night' ? '🌙 Night' : '☀ Day'}
-              </button>
-              <button
-                type="button"
-                className={`chip-btn ${garageOpen ? 'active' : ''}`}
-                onClick={() => setGarageOpen((prev) => !prev)}
-              >
-                🚗 Garage (16)
-              </button>
-              {hud.isEmergency && (
+            {isTouch ? (
+              <div className="mini-toolbar interactive">
                 <button
                   type="button"
-                  className={`chip-btn ${hud.sirenOn ? 'siren-active' : ''}`}
-                  onClick={() => engineRef.current?.toggleSiren()}
+                  className={`chip-btn ${hud.mode === 'delivery' ? 'active' : ''}`}
+                  onClick={() => engineRef.current?.toggleViewMode()}
                 >
-                  🚨 {hud.sirenOn ? 'Siren ON' : 'Siren (G)'}
+                  {hud.mode === 'delivery' ? 'CAM' : 'MAP'}
                 </button>
-              )}
-              <button
-                type="button"
-                className={`chip-btn ${logsOpen ? 'active' : ''}`}
-                onClick={() => setLogsOpen((prev) => !prev)}
-              >
-                Logs (L)
-              </button>
-            </div>
+                <button
+                  type="button"
+                  className={`chip-btn ${!hud.soundMuted ? 'active' : ''}`}
+                  onClick={() => engineRef.current?.toggleMute()}
+                >
+                  {hud.soundMuted ? '🔇' : '🔊'}
+                </button>
+                <button
+                  type="button"
+                  className={`chip-btn ${garageOpen ? 'active' : ''}`}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setGarageOpen((prev) => !prev);
+                  }}
+                >
+                  🚗 16
+                </button>
+                {hud.isEmergency && (
+                  <button
+                    type="button"
+                    className={`chip-btn ${hud.sirenOn ? 'siren-active' : ''}`}
+                    onClick={() => engineRef.current?.toggleSiren()}
+                  >
+                    🚨
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`chip-btn ${mobileMenuOpen ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen((p) => !p)}
+                >
+                  {mobileMenuOpen ? '✕' : '☰ More'}
+                </button>
+              </div>
+            ) : (
+              <div className="mini-toolbar">
+                <button
+                  type="button"
+                  className={`chip-btn ${hud.mode === 'delivery' ? 'active' : ''}`}
+                  onClick={() => engineRef.current?.toggleViewMode()}
+                >
+                  {hud.mode === 'delivery' ? 'Street View' : 'Aerial View'}
+                </button>
+                <button
+                  type="button"
+                  className={`chip-btn ${!hud.soundMuted ? 'active' : ''}`}
+                  onClick={() => engineRef.current?.toggleMute()}
+                  title="Mute / Unmute All Game Audio"
+                >
+                  {hud.soundMuted ? '🔇 Muted' : '🔊 Sound'}
+                </button>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => engineRef.current?.toggleRadio()}
+                >
+                  ♪ {hud.radioMode.toUpperCase()}
+                </button>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => engineRef.current?.cycleQuality()}
+                  title="Switch Graphics Quality (60 FPS / PC High / Mobile)"
+                >
+                  ⚙ {hud.quality}
+                </button>
+                <button
+                  type="button"
+                  className={`chip-btn ${hud.timeOfDay === 'night' ? 'active' : ''}`}
+                  onClick={() => engineRef.current?.toggleDayNight()}
+                >
+                  {hud.timeOfDay === 'night' ? '🌙 Night' : '☀ Day'}
+                </button>
+                <button
+                  type="button"
+                  className={`chip-btn ${garageOpen ? 'active' : ''}`}
+                  onClick={() => setGarageOpen((prev) => !prev)}
+                >
+                  🚗 Garage (16)
+                </button>
+                {hud.isEmergency && (
+                  <button
+                    type="button"
+                    className={`chip-btn ${hud.sirenOn ? 'siren-active' : ''}`}
+                    onClick={() => engineRef.current?.toggleSiren()}
+                  >
+                    🚨 {hud.sirenOn ? 'Siren ON' : 'Siren (G)'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`chip-btn ${logsOpen ? 'active' : ''}`}
+                  onClick={() => setLogsOpen((prev) => !prev)}
+                >
+                  Logs (L)
+                </button>
+              </div>
+            )}
+
+            {isTouch && mobileMenuOpen && (
+              <div className="mobile-menu-panel interactive">
+                <button type="button" className="chip-btn" onClick={() => engineRef.current?.cycleQuality()}>
+                  ⚙ {hud.quality}
+                </button>
+                <button type="button" className="chip-btn" onClick={() => engineRef.current?.toggleDayNight()}>
+                  {hud.timeOfDay === 'night' ? '🌙 Night' : '☀ Day'}
+                </button>
+                <button type="button" className="chip-btn" onClick={() => engineRef.current?.toggleRadio()}>
+                  ♪ {hud.radioMode.toUpperCase()}
+                </button>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setLogsOpen((p) => !p);
+                  }}
+                >
+                  Logs
+                </button>
+              </div>
+            )}
 
             {garageOpen && (
               <div className="hud-panel garage-drawer interactive">
@@ -442,18 +513,58 @@ function GameApp() {
                   ↻ New Order
                 </button>
               </div>
-            ) : (
-              <div className="hud-panel order-card">
-                <div className="order-head">
-                  <span>Shri Annapurna Hub</span>
+            ) : isTouch && !hubExpanded ? (
+              <div className="mobile-compact-hub interactive">
+                <button
+                  type="button"
+                  className="chip-btn active"
+                  style={{ background: '#16a34a', color: '#fff', borderColor: '#4ade80' }}
+                  onClick={() => engineRef.current?.startDeliveryOrder()}
+                >
+                  🚚 Deliver
+                </button>
+                {hud.nearHub && (
                   <button
                     type="button"
-                    className="garage-close"
-                    style={{ fontSize: 10, color: '#fbbf24', fontWeight: 700 }}
-                    onClick={() => setPromoOpen((p) => !p)}
+                    className="chip-btn"
+                    style={{ background: '#b45309', color: '#fef3c7', borderColor: '#fbbf24' }}
+                    onClick={() => engineRef.current?.eatAtHub()}
                   >
-                    {promoOpen ? 'Hide Menu' : '🍬 Specials'}
+                    🍽 Eat
                   </button>
+                )}
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => setHubExpanded(true)}
+                >
+                  Hub ▾
+                </button>
+              </div>
+            ) : (
+              <div className="hud-panel order-card interactive">
+                <div className="order-head">
+                  <span>Shri Annapurna Hub</span>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="garage-close"
+                      style={{ fontSize: 10, color: '#fbbf24', fontWeight: 700 }}
+                      onClick={() => setPromoOpen((p) => !p)}
+                    >
+                      {promoOpen ? 'Hide' : isTouch ? '🍬' : '🍬 Specials'}
+                    </button>
+                    {isTouch && (
+                      <button
+                        type="button"
+                        className="garage-close"
+                        style={{ fontSize: 12, color: '#e2e8f0' }}
+                        onClick={() => setHubExpanded(false)}
+                      >
+                        ▴
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="order-meta" style={{ marginTop: 4, lineHeight: 1.5 }}>
                   <strong>Rosi Gola · Kaju Katli · Chena Podi</strong>
@@ -650,8 +761,8 @@ function GameApp() {
                 <div className="touch-group">
                   <button
                     type="button"
-                    className="touch-btn sm"
-                    {...holdTouch({ brake: true }, { brake: false })}
+                    className="touch-btn brake"
+                    {...holdTouch({ brake: true, throttle: -0.75 }, { brake: false, throttle: 0 })}
                   >
                     BRK
                   </button>
