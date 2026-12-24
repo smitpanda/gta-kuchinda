@@ -215,6 +215,7 @@ export function buildKuchindaOsmWorld(scene, osmData) {
   const colliders = [];
   const waterHazards = [];
   const bridgeDecks = [];
+  const bridgeRailColliders = [];
   const brokenBridgeGaps = [];
   const shortcuts = [];
   const labelSprites = [];
@@ -592,30 +593,48 @@ export function buildKuchindaOsmWorld(scene, osmData) {
     const dx = br.x2 - br.x1;
     const dz = br.z2 - br.z1;
     const len = Math.hypot(dx, dz);
-    const angle = -Math.atan2(dx, dz);
+    // In Three.js (+Y up), local +Z rotates to (sin(a), 0, cos(a)) → MUST use +Math.atan2(dx, dz)!
+    const angle = Math.atan2(dx, dz);
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
     const cx = (br.x1 + br.x2) / 2;
     const cz = (br.z1 + br.z2) / 2;
     const bGrp = new THREE.Group();
     bGrp.position.set(cx, 0, cz);
     bGrp.rotation.y = angle;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(br.width, 0.72, len), bpDeckMat);
-    deck.position.y = 0.72;
+    // Smooth flush deck aligned with highway asphalt (y = 0.56; top surface at y = 0.62, zero sideways lip/wall!)
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(br.width, 0.24, len + 8), bpDeckMat);
+    deck.position.y = 0.50;
     deck.receiveShadow = true;
-    deck.castShadow = true;
-    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.32, len), bpRailMat);
-    railL.position.set(-br.width / 2 + 0.26, 1.68, 0);
+    deck.castShadow = false;
+    // Subtle asphalt curb/side railings strictly along outer left/right edges (ends completely open!)
+    const railOffset = br.width / 2 + 0.18;
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.15, len), bpRailMat);
+    railL.position.set(-railOffset, 1.18, 0);
     const railR = railL.clone();
-    railR.position.x = br.width / 2 - 0.26;
+    railR.position.x = railOffset;
     bGrp.add(deck, railL, railR);
     for (const pz of [-len * 0.34, 0, len * 0.34]) {
-      for (const px of [-br.width * 0.32, br.width * 0.32]) {
-        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 2.4, 10), bpPierMat);
-        pier.position.set(px, -0.5, pz);
+      for (const px of [-br.width * 0.34, br.width * 0.34]) {
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 2.2, 10), bpPierMat);
+        pier.position.set(px, -0.7, pz);
         bGrp.add(pier);
       }
     }
     worldGroup.add(bGrp);
-    bridgeDecks.push({ x1: br.x1, z1: br.z1, x2: br.x2, z2: br.z2, halfW: br.width / 2 + 1.4 });
+    bridgeDecks.push({ x1: br.x1, z1: br.z1, x2: br.x2, z2: br.z2, halfW: br.width / 2 + 2.2 });
+    // Properly rotated physics side railings ONLY (open straight through bridge ends for smooth driving!)
+    for (const side of [-1, 1]) {
+      const localX = side * railOffset;
+      bridgeRailColliders.push({
+        x: cx + localX * cosA,
+        z: cz - localX * sinA,
+        hw: 0.25,
+        hd: len * 0.48,
+        yaw: angle,
+        h: 1.5,
+      });
+    }
     const bSprite = createLabelSprite(br.name, { bg: 'rgba(15,23,42,0.92)', fg: '#e0f2fe', border: '#38bdf8', scale: 1.05 });
     bSprite.position.set(cx, 6.2, cz);
     worldGroup.add(bSprite);
@@ -808,10 +827,77 @@ export function buildKuchindaOsmWorld(scene, osmData) {
       brokenBridge: brokenBridgeData ? brokenBridgeData.name : 'None',
     },
     bgBuildingColliders: bgStats.colliders || [],
+    bridgeRailColliders,
     getNearbyColliders: () => colliders,
-    isOverBridgeDeck: () => false,
-    getBrokenBridgeGapHit: () => null,
-    getWaterHazard: () => null,
+    isOverBridgeDeck: (px, pz) => {
+      for (let i = 0; i < bridgeDecks.length; i += 1) {
+        const br = bridgeDecks[i];
+        if (distToSegmentSq(px, pz, br.x1, br.z1, br.x2, br.z2) <= br.halfW * br.halfW) {
+          return true;
+        }
+      }
+      return false;
+    },
+    getBrokenBridgeGapHit: (px, pz) => {
+      for (let i = 0; i < brokenBridgeGaps.length; i += 1) {
+        const gb = brokenBridgeGaps[i];
+        const dx = gb.x2 - gb.x1;
+        const dz = gb.z2 - gb.z1;
+        const lenSq = dx * dx + dz * dz;
+        if (lenSq < 1) continue;
+        const t = ((px - gb.x1) * dx + (pz - gb.z1) * dz) / lenSq;
+        if (t < gb.gapStart || t > gb.gapEnd) continue;
+        const cx = gb.x1 + dx * t;
+        const cz = gb.z1 + dz * t;
+        if (Math.hypot(px - cx, pz - cz) <= gb.halfW) return { name: gb.name, type: 'broken_bridge' };
+      }
+      return null;
+    },
+    getWaterHazard: (px, pz) => {
+      // Safe when driving on any intact bridge deck!
+      for (let i = 0; i < bridgeDecks.length; i += 1) {
+        const br = bridgeDecks[i];
+        if (distToSegmentSq(px, pz, br.x1, br.z1, br.x2, br.z2) <= br.halfW * br.halfW) return null;
+      }
+      // Broken bridge gap drop-off triggers water sink!
+      for (let i = 0; i < brokenBridgeGaps.length; i += 1) {
+        const gb = brokenBridgeGaps[i];
+        const dx = gb.x2 - gb.x1;
+        const dz = gb.z2 - gb.z1;
+        const lenSq = dx * dx + dz * dz;
+        if (lenSq >= 1) {
+          const t = ((px - gb.x1) * dx + (pz - gb.z1) * dz) / lenSq;
+          if (t >= gb.gapStart && t <= gb.gapEnd) {
+            const cx = gb.x1 + dx * t;
+            const cz = gb.z1 + dz * t;
+            if (Math.hypot(px - cx, pz - cz) <= gb.halfW) return { name: gb.name, type: 'broken_bridge' };
+          }
+        }
+      }
+      // Ponds / Bandhs
+      for (let i = 0; i < osmPonds.length; i += 1) {
+        const p = osmPonds[i];
+        const r = Math.max(4, p.radius - 1.0);
+        if ((px - p.x) * (px - p.x) + (pz - p.z) * (pz - p.z) <= r * r) {
+          return { name: p.name, type: 'pond' };
+        }
+      }
+      // Rivers (Kharla / Bhedan)
+      for (let i = 0; i < osmRivers.length; i += 1) {
+        const rv = osmRivers[i];
+        const pts = rv.points;
+        if (!pts || pts.length < 2) continue;
+        const halfR = Math.max(4, (rv.width || 28) * 0.5 - 1.2);
+        const halfRSq = halfR * halfR;
+        for (let j = 0; j < pts.length - 1; j += 1) {
+          if (distToSegmentSq(px, pz, pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1]) <= halfRSq) {
+            const nm = rv.name && rv.name.toLowerCase().includes('river') ? rv.name : `${rv.name || 'Kuchinda'} River`;
+            return { name: nm, type: 'river' };
+          }
+        }
+      }
+      return null;
+    },
     getShortcutAt: () => null,
   };
 }
@@ -1514,7 +1600,10 @@ function buildBrokenSuspensionBridge(worldGroup, place, brokenBridgeGaps, labelS
   const dx = endCoords.x - coords.x;
   const dz = endCoords.z - coords.z;
   const len = Math.hypot(dx, dz);
-  const angle = -Math.atan2(dx, dz);
+  // Align local +Z straight along the end-of-road approach vector!
+  const angle = Math.atan2(dx, dz);
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
   const cx = (coords.x + endCoords.x) / 2;
   const cz = (coords.z + endCoords.z) / 2;
 
@@ -1563,14 +1652,17 @@ function buildBrokenSuspensionBridge(worldGroup, place, brokenBridgeGaps, labelS
   }
   worldGroup.add(grp);
 
-  // Grounded warning signboard
+  // Grounded warning signboard on the side shoulder (perpendicular to the road end, never blocking approach!)
+  const sideX = coords.x + (width / 2 + 4.4) * cosA;
+  const sideZ = coords.z - (width / 2 + 4.4) * sinA;
   const signPost = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-  signPost.position.set(coords.x + 5.2, 2.1, coords.z);
+  signPost.position.set(sideX, 2.1, sideZ);
   const signBoard = new THREE.Mesh(
     new THREE.BoxGeometry(7.8, 1.9, 0.25),
-    new THREE.MeshBasicMaterial({ map: createSignTexture('BROKEN JHULEN POLE', 'JHULENPOOL • CLOSED', '#7f1d1d', '#fef08a', '#ef4444') })
+    new THREE.MeshBasicMaterial({ map: createSignTexture('BROKEN JHULEN POLE', 'END OF ROAD • CLOSED', '#7f1d1d', '#fef08a', '#ef4444') })
   );
-  signBoard.position.set(coords.x + 5.2, 4.3, coords.z);
+  signBoard.position.set(sideX, 4.3, sideZ);
+  signBoard.rotation.y = angle + Math.PI;
   worldGroup.add(signPost, signBoard);
 
   brokenBridgeGaps.push({

@@ -39,7 +39,7 @@ const INITIAL_HUD = {
   fps: 60,
   turboSec: 0,
   order: null,
-  target: { name: 'Shri Annapurna Sweets & Snacks', distance: 0, distanceText: '0 m' },
+  target: { name: 'Shri Annapurna Sweets & Snacks', distance: 0, distanceText: '0 m', direction: 'N' },
   toast: null,
   banner: null,
 };
@@ -477,32 +477,20 @@ function GameApp() {
             )}
 
             {hud.order ? (
-              <div className="hud-panel order-card">
+              <div className="hud-panel order-card interactive">
                 <div className="order-head">
-                  <span style={{ color: hud.order.phase === 'pickup' ? '#fbbf24' : '#4ade80' }}>
-                    {hud.order.phase === 'pickup' ? 'STEP 1/2: PICKUP' : 'STEP 2/2: DROP-OFF'}
+                  <span style={{ color: '#4ade80' }}>
+                    {hud.order.phase === 'pickup' ? 'STEP 1: PICKUP' : `DELIVER • ${hud.target.distanceText} ${hud.target.direction || ''}`}
                   </span>
                   <span className={`order-timer ${hud.order.phase === 'dropoff' && hud.order.timeLeft < 15 ? 'low' : ''}`}>
                     {hud.order.phase === 'pickup' ? `₹${hud.order.payout}+tip` : `${hud.order.timeLeft}s`}
                   </span>
                 </div>
-                <div className="order-dest">
-                  {hud.order.phase === 'pickup' ? 'Shri Annapurna Sweets & Snacks' : hud.order.destinationName}
-                </div>
+                <div className="order-dest">{hud.order.destinationName}</div>
                 <div className="order-meta">
-                  {hud.order.phase === 'pickup' ? (
-                    <>
-                      Collect hot order → <strong>{hud.order.destinationName}</strong>
-                      <br />
-                      Customer: <strong>{hud.order.customerName}</strong> ({hud.order.items.join(', ')})
-                    </>
-                  ) : (
-                    <>
-                      Customer: <strong>{hud.order.customerName}</strong>
-                      <br />
-                      Items: {hud.order.items.join(', ')} • ₹{hud.order.payout}+tip
-                    </>
-                  )}
+                  Customer: <strong>{hud.order.customerName}</strong>
+                  <br />
+                  {hud.order.items.join(', ')} • <strong>₹{hud.order.payout}+tip</strong>
                 </div>
                 <button
                   type="button"
@@ -706,7 +694,7 @@ function GameApp() {
             <div className="radar-wrap">
               <canvas ref={radarRef} className="radar-canvas" width={140} height={140} />
               <div className="target-readout">
-                <strong>{hud.target.distanceText}</strong> → {hud.target.name}
+                <strong>{hud.target.distanceText} {hud.target.direction || ''}</strong> → {hud.target.name}
               </div>
             </div>
 

@@ -13,6 +13,17 @@ const MAP_BOUNDS = kuchindaOsmMap.meta?.bounds || { minX: -780, maxX: 840, minZ:
 const METERS_PER_UNIT = kuchindaOsmMap.meta?.metersPerUnit || 2.0;
 const HUB_PLACE = (kuchindaOsmMap.places || []).find((p) => p.id === HUB_ID);
 const HUB_POS = HUB_PLACE ? HUB_PLACE.coords : { x: 485.9, z: -168 };
+const SDH_PLACE = (kuchindaOsmMap.places || []).find((p) => p.id === 'sub_divisional_hospital');
+const SDH_RESPAWN = SDH_PLACE?.dropCoords
+  ? { x: SDH_PLACE.dropCoords.x, z: SDH_PLACE.dropCoords.z, yaw: -0.355 }
+  : { x: -13, z: -28.4, yaw: -0.355 };
+
+function getCompassDir(dx, dz) {
+  // North = -Z, East = +X, South = +Z, West = -X
+  const deg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  return dirs[Math.round(deg / 45) % 8];
+}
 
 const QUALITY_ORDER = ['perf', 'pc_high', 'mobile'];
 const QUALITY_PRESETS = {
@@ -102,6 +113,10 @@ export class KuchindaGameEngine {
     this._tmpUp = new THREE.Vector3(0, 1, 0);
     this._lastDustTime = 0;
     this._nearPool = [];
+    this._inWater = false;
+    this._waterTime = 0;
+    this._waterBodyName = '';
+    this._lastSplashTime = 0;
     this.fps = 60;
     this._fpsFrames = 0;
     this._fpsTimer = 0;
@@ -185,6 +200,34 @@ export class KuchindaGameEngine {
     this.deliveryBeacon.add(beam, ring);
     this.deliveryBeacon.visible = false;
     this.scene.add(this.deliveryBeacon);
+
+    // Sleek compact floating 3D delivery direction chevron (unobstructed view down the road!)
+    this.deliveryArrow = new THREE.Group();
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 1.05);
+    arrowShape.lineTo(0.68, -0.35);
+    arrowShape.lineTo(0.24, -0.18);
+    arrowShape.lineTo(0.24, -0.95);
+    arrowShape.lineTo(-0.24, -0.95);
+    arrowShape.lineTo(-0.24, -0.18);
+    arrowShape.lineTo(-0.68, -0.35);
+    arrowShape.closePath();
+    const arrowGeo = new THREE.ExtrudeGeometry(arrowShape, { depth: 0.16, bevelEnabled: false });
+    arrowGeo.rotateX(Math.PI / 2); // Tip points cleanly along local +Z, flat horizontal plane!
+    arrowGeo.center();
+    const arrowMesh = new THREE.Mesh(
+      arrowGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0x22c55e,
+        emissive: 0x16a34a,
+        emissiveIntensity: 0.7,
+        roughness: 0.3,
+        metalness: 0.25,
+      })
+    );
+    this.deliveryArrow.add(arrowMesh);
+    this.deliveryArrow.visible = false;
+    this.scene.add(this.deliveryArrow);
   }
 
   initDustPool() {
@@ -211,6 +254,35 @@ export class KuchindaGameEngine {
     );
     this._sparkInst.frustumCulled = false;
     this.scene.add(this._sparkInst);
+
+    // Reusable water-splash particle pool (zero allocation during water entry/sink!)
+    this._splashCount = 18;
+    this._splashIdx = 0;
+    this._splashItems = Array.from({ length: this._splashCount }, () => ({ x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }));
+    this._splashInst = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.28, 6, 4),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85, depthWrite: false }),
+      this._splashCount
+    );
+    this._splashInst.frustumCulled = false;
+    this.scene.add(this._splashInst);
+  }
+
+  spawnSplash(x, z, count = 8) {
+    if (!this._splashItems) return;
+    for (let i = 0; i < count; i += 1) {
+      const sp = this._splashItems[this._splashIdx];
+      this._splashIdx = (this._splashIdx + 1) % this._splashCount;
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2.0 + Math.random() * 5.2;
+      sp.x = x + (Math.random() - 0.5) * 1.2;
+      sp.y = 0.25;
+      sp.z = z + (Math.random() - 0.5) * 1.2;
+      sp.vx = Math.cos(ang) * spd;
+      sp.vy = 3.8 + Math.random() * 4.2;
+      sp.vz = Math.sin(ang) * spd;
+      sp.life = 0.65;
+    }
   }
 
   spawnDust(x, z) {
@@ -256,6 +328,25 @@ export class KuchindaGameEngine {
         this._dustInst.setMatrixAt(i, this._dustDummy.matrix);
       }
       this._dustInst.instanceMatrix.needsUpdate = true;
+    }
+    if (this._splashInst) {
+      for (let i = 0; i < this._splashCount; i += 1) {
+        const sp = this._splashItems[i];
+        if (sp.life <= 0) {
+          this._dustDummy.scale.setScalar(0);
+        } else {
+          sp.life -= dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.z += sp.vz * dt;
+          sp.vy -= 11.5 * dt;
+          this._dustDummy.position.set(sp.x, Math.max(0.05, sp.y), sp.z);
+          this._dustDummy.scale.setScalar(Math.max(0.25, sp.life * 2.2));
+        }
+        this._dustDummy.updateMatrix();
+        this._splashInst.setMatrixAt(i, this._dustDummy.matrix);
+      }
+      this._splashInst.instanceMatrix.needsUpdate = true;
     }
     if (this._sparkInst) {
       for (let i = 0; i < this._sparkCount; i += 1) {
@@ -341,6 +432,20 @@ export class KuchindaGameEngine {
       b.addShape(new CANNON.Box(new CANNON.Vec3(c.hw, 4.5, c.hd)));
       b.position.set(c.x, 4.5, c.z);
       this.physicsWorld.addBody(b);
+    }
+
+    // Properly rotated static side-railing colliders along intact bridges (ends stay wide open!)
+    for (const rc of this.world.bridgeRailColliders || []) {
+      const rb = new CANNON.Body({
+        mass: 0,
+        material: this.buildingMaterial,
+        collisionFilterGroup: this.GROUP_BUILDING,
+        collisionFilterMask: this.GROUP_CHASSIS,
+      });
+      rb.addShape(new CANNON.Box(new CANNON.Vec3(rc.hw, (rc.h || 1.5) * 0.5, rc.hd)));
+      rb.position.set(rc.x, 0.56 + (rc.h || 1.5) * 0.5, rc.z);
+      rb.quaternion.setFromEuler(0, rc.yaw || 0, 0);
+      this.physicsWorld.addBody(rb);
     }
 
     // Reusable proximity pool of 24 static CANNON.Box colliders for nearby instanced town buildings!
@@ -452,11 +557,43 @@ export class KuchindaGameEngine {
 
   antiFlip() {
     if (!this.chassisBody) return;
+    this._inWater = false;
+    this._waterTime = 0;
+    this.chassisBody.collisionFilterMask = this.GROUP_GROUND | this.GROUP_BUILDING;
     this.chassisBody.position.y = Math.max(this.chassisBody.position.y + 1.8, 2.6);
     this.chassisBody.quaternion.setFromEuler(0, this.player.yaw, 0);
     this.chassisBody.angularVelocity.set(0, 0, 0);
     this.chassisBody.velocity.set(0, 0, 0);
     this.showToast('↻ Vehicle Righted & Unstuck (R)');
+  }
+
+  respawnAtHospital(waterName = 'river') {
+    if (!this.chassisBody) return;
+    this._inWater = false;
+    this._waterTime = 0;
+    this.isFallen = false;
+    if (this.fallenRider) {
+      this.scene.remove(this.fallenRider);
+      this.fallenRider = null;
+    }
+    if (this.vehicleObj?.riderMesh) this.vehicleObj.riderMesh.visible = true;
+    if (this.vehicleObj) {
+      this.vehicleObj.body.rotation.x = 0;
+      this.vehicleObj.body.rotation.z = 0;
+      for (const w of this.vehicleObj.wheels) w.steerPivot.rotation.z = 0;
+    }
+    const spec = VEHICLE_PROFILES[this.vehicleId] || VEHICLE_PROFILES.sedan;
+    const p = spec.physics;
+    this.chassisBody.collisionFilterMask = this.GROUP_GROUND | this.GROUP_BUILDING;
+    this.chassisBody.position.set(SDH_RESPAWN.x, 0.56 + spec.wheelR + p.restLen * 0.55 + 0.3, SDH_RESPAWN.z);
+    this.chassisBody.quaternion.setFromEuler(0, SDH_RESPAWN.yaw, 0);
+    this.chassisBody.velocity.set(0, 0, 0);
+    this.chassisBody.angularVelocity.set(0, 0, 0);
+    this.syncVehicleVisual(0.016, 0, false);
+    this.sound.playDeliveryChime();
+    gameLogger.logVehicle('water_respawn', spec.name, { waterName, respawn: 'Sub Divisional Hospital Kuchinda' });
+    this.showToast(`🏥 Rescued from ${waterName} → Sub Divisional Hospital Kuchinda`);
+    this.emitHud();
   }
 
   spawnVehicle(vehicleId, keepPos = false) {
@@ -486,6 +623,8 @@ export class KuchindaGameEngine {
 
     this.vehicleId = spec.id;
     this.sirenOn = false;
+    this._inWater = false;
+    this._waterTime = 0;
     this.sound.updateSiren(false, this.elapsed);
 
     // Build smooth beveled PBR mesh
@@ -778,37 +917,50 @@ export class KuchindaGameEngine {
     ];
     const dHub = Math.hypot(dest.coords.x - HUB_POS.x, dest.coords.z - HUB_POS.z);
     const payout = Math.round(90 + dHub * 0.25);
-    const nearHubNow = Math.hypot(this.player.x - HUB_POS.x, this.player.z - HUB_POS.z) <= 28;
+    const distNow = Math.hypot(dest.coords.x - this.player.x, dest.coords.z - this.player.z);
+    const dirNow = getCompassDir(dest.coords.x - this.player.x, dest.coords.z - this.player.z);
+    // Start directly with the hot order pointing straight to the ACTUAL delivery destination!
     this.order = {
-      phase: nearHubNow ? 'dropoff' : 'pickup',
+      phase: 'dropoff',
       destinationId: dest.id,
       destinationName: dest.name,
       coords: dest.coords,
       customerName,
       items: [...new Set(items)],
       payout,
-      timeLeft: 120,
+      timeLeft: Math.max(90, Math.round(60 + distNow * 0.16)),
     };
     this.sound.playDeliveryChime();
-    gameLogger.logOrder('started', { customerName, destination: dest.name, payout });
-    this.showToast(
-      nearHubNow
-        ? `📦 Deliver to ${dest.name} (${customerName})!`
-        : `Step 1/2: Pick up at Shri Annapurna Hub!`
-    );
+    gameLogger.logOrder('started', { customerName, destination: dest.name, payout, distM: Math.round(distNow * METERS_PER_UNIT), dir: dirNow });
+    this.showToast(`📦 Deliver to ${dest.name} (${formatDistance(distNow)} ${dirNow})!`);
     this.emitHud();
   }
 
   completeDeliveryCheck(dt) {
     if (!this.order || !this.deliveryBeacon) {
       if (this.deliveryBeacon) this.deliveryBeacon.visible = false;
+      if (this.deliveryArrow) this.deliveryArrow.visible = false;
       return;
     }
+    const target = this.order.phase === 'pickup' ? this.world.hubDropPos || HUB_POS : this.order.coords;
+    this.deliveryBeacon.position.set(target.x, 0, target.z);
+    this.deliveryBeacon.visible = true;
+    this.deliveryBeacon.rotation.y += dt * 1.4;
+
+    if (this.deliveryArrow) {
+      const dx = target.x - this.player.x;
+      const dz = target.z - this.player.z;
+      this.deliveryArrow.visible = true;
+      this.deliveryArrow.position.set(
+        this.player.x,
+        Math.max(4.1, (this.vehicleObj?.root.position.y || 1.2) + 3.5) + Math.sin(this.elapsed * 4.5) * 0.2,
+        this.player.z
+      );
+      this.deliveryArrow.rotation.y = Math.atan2(dx, dz);
+    }
+
     if (this.order.phase === 'pickup') {
-      const drop = this.world.hubDropPos || HUB_POS;
-      this.deliveryBeacon.position.set(drop.x, 0, drop.z);
-      this.deliveryBeacon.visible = true;
-      if (Math.hypot(this.player.x - drop.x, this.player.z - drop.z) <= 18) {
+      if (Math.hypot(this.player.x - target.x, this.player.z - target.z) <= 18) {
         this.order.phase = 'dropoff';
         this.sound.playDeliveryChime();
         this.showToast(`Step 2/2: Deliver to ${this.order.destinationName}!`);
@@ -816,10 +968,7 @@ export class KuchindaGameEngine {
       }
     } else {
       this.order.timeLeft = Math.max(0, this.order.timeLeft - dt);
-      const dc = this.order.coords;
-      this.deliveryBeacon.position.set(dc.x, 0, dc.z);
-      this.deliveryBeacon.visible = true;
-      if (Math.hypot(this.player.x - dc.x, this.player.z - dc.z) <= 18) {
+      if (Math.hypot(this.player.x - target.x, this.player.z - target.z) <= 20) {
         this.streak += 1;
         this.deliveriesDone += 1;
         const tip = this.order.timeLeft > 20 ? 35 : 15;
@@ -831,6 +980,7 @@ export class KuchindaGameEngine {
         this.showToast(`🎉 Delivered to ${this.order.customerName}! +₹${total} (x${this.streak})`);
         this.order = null;
         this.deliveryBeacon.visible = false;
+        if (this.deliveryArrow) this.deliveryArrow.visible = false;
         this.emitHud();
       }
     }
@@ -1001,6 +1151,49 @@ export class KuchindaGameEngine {
     this.raycastVehicle.setSteeringValue(steerAngle, 0);
     this.raycastVehicle.setSteeringValue(steerAngle, 1);
     for (let i = 0; i < 4; i += 1) this.raycastVehicle.setBrake(brake, i);
+
+    // Water hazard check (safe on intact bridges; real sinking inside rivers, ponds, or Broken Jhulen Pole gap!)
+    const waterHit = this.world.getWaterHazard?.(this.chassisBody.position.x, this.chassisBody.position.z);
+    if (waterHit || this._inWater) {
+      if (!this._inWater) {
+        this._inWater = true;
+        this._waterTime = 0;
+        this._waterBodyName = waterHit?.name || 'Water';
+        // Drop flat ground collision plane so the scooter/vehicle genuinely plunges & sinks below water surface!
+        this.chassisBody.collisionFilterMask = this.GROUP_BUILDING;
+        this.spawnSplash(this.chassisBody.position.x, this.chassisBody.position.z, 12);
+        this.sound.playCrash();
+        this.showToast(`💧 Splashed into ${this._waterBodyName}! Sinking...`);
+      }
+      this._waterTime += dt;
+      // Apply heavy water drag & steady downward sink right beneath the blue water surface
+      // (skip RaycastVehicle step so wheel rays cannot fight the sink against the flat ground plane!)
+      const drag = Math.max(0.15, 1 - dt * 3.8);
+      this.chassisBody.velocity.x *= drag;
+      this.chassisBody.velocity.z *= drag;
+      this.chassisBody.velocity.y = 0;
+      this.chassisBody.position.x += this.chassisBody.velocity.x * dt;
+      this.chassisBody.position.z += this.chassisBody.velocity.z * dt;
+      this.chassisBody.position.y = Math.max(-1.85, this.chassisBody.position.y - dt * 1.45);
+      if (this.elapsed - this._lastSplashTime > 0.32) {
+        this._lastSplashTime = this.elapsed;
+        this.spawnSplash(this.chassisBody.position.x, this.chassisBody.position.z, 5);
+      }
+      this.syncVehicleVisual(dt, 0, false);
+      if (this.vehicleObj) {
+        this.vehicleObj.body.rotation.z = Math.sin(this.elapsed * 3.2) * 0.16 + 0.14;
+        this.vehicleObj.body.rotation.x = Math.cos(this.elapsed * 2.4) * 0.1 + 0.18;
+      }
+      this.sound.updateEngine(false, 0, spec.category, false);
+      if (this._waterTime >= 2.1 || this.chassisBody.position.y <= -1.65) {
+        if (this.vehicleObj) {
+          this.vehicleObj.body.rotation.x = 0;
+          this.vehicleObj.body.rotation.z = 0;
+        }
+        this.respawnAtHospital(this._waterBodyName);
+      }
+      return;
+    }
 
     // Fixed timestep 1/60 with maxSubSteps = 3 prevents spiral-of-death lag spikes & wall tunneling
     this.physicsWorld.step(1 / 60, dt, 3);
@@ -1345,13 +1538,42 @@ export class KuchindaGameEngine {
       ctx.fill();
     }
     if (this.order?.phase === 'dropoff' && this.order.coords) {
+      const dx = this.order.coords.x - this.player.x;
+      const dz = this.order.coords.z - this.player.z;
+      const sx = toX(this.order.coords.x);
+      const sy = toY(this.order.coords.z);
+      // Bright green dashed route line from player straight to ACTUAL delivery destination
+      ctx.save();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(half, half);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Clamped pulsing green destination chevron on radar rim when off-screen!
+      const sdx = sx - half;
+      const sdy = sy - half;
+      const sDist = Math.hypot(sdx, sdy);
+      const maxR = half - 10;
+      const mx = sDist > maxR ? half + (sdx / sDist) * maxR : sx;
+      const my = sDist > maxR ? half + (sdy / sDist) * maxR : sy;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(Math.atan2(dx, -dz));
       ctx.fillStyle = '#4ade80';
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(toX(this.order.coords.x), toY(this.order.coords.z), 5.0, 0, Math.PI * 2);
+      ctx.moveTo(0, -6.5);
+      ctx.lineTo(-5, 4.5);
+      ctx.lineTo(5, 4.5);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
     }
 
     // Player camera arrow (yaw = Math.PI means looking North/-Z UP on the North-up radar!)
@@ -1385,7 +1607,10 @@ export class KuchindaGameEngine {
         ? 'Shri Annapurna Pickup'
         : this.order.destinationName
       : 'Shri Annapurna Hub';
-    const dTarget = Math.hypot(targetCoords.x - this.player.x, targetCoords.z - this.player.z);
+    const dtx = targetCoords.x - this.player.x;
+    const dtz = targetCoords.z - this.player.z;
+    const dTarget = Math.hypot(dtx, dtz);
+    const targetDir = getCompassDir(dtx, dtz);
     const dHub = Math.hypot(HUB_POS.x - this.player.x, HUB_POS.z - this.player.z);
     this.onHudUpdate({
       running: this.running,
@@ -1421,7 +1646,12 @@ export class KuchindaGameEngine {
       pedCount: this.pedestrians ? this.pedestrians.getActiveCount() : 0,
       turboSec: Math.ceil(this.turboSec),
       order: this.order ? { ...this.order, timeLeft: Math.ceil(this.order.timeLeft) } : null,
-      target: { name: targetName, distance: Math.round(dTarget * METERS_PER_UNIT), distanceText: formatDistance(dTarget) },
+      target: {
+        name: targetName,
+        distance: Math.round(dTarget * METERS_PER_UNIT),
+        distanceText: formatDistance(dTarget),
+        direction: targetDir,
+      },
       toast: this.toast ? { text: this.toast.text, tone: this.toast.tone } : null,
       banner: null,
     });
@@ -1485,6 +1715,10 @@ export class KuchindaGameEngine {
     if (this._dustInst) {
       this._dustInst.geometry.dispose();
       this._dustInst.material.dispose();
+    }
+    if (this._splashInst) {
+      this._splashInst.geometry.dispose();
+      this._splashInst.material.dispose();
     }
     if (this._envRT) this._envRT.dispose();
     if (this.traffic) this.traffic.dispose();
