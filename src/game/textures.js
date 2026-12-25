@@ -642,6 +642,101 @@ export function createContactShadowTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
+export function createWaterCausticsTexture() {
+  const { canvas, ctx } = makeCanvas(256);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 256, 256);
+  const img = ctx.getImageData(0, 0, 256, 256);
+  const data = img.data;
+  for (let y = 0; y < 256; y += 1) {
+    for (let x = 0; x < 256; x += 1) {
+      const u = (x / 256) * Math.PI * 2;
+      const v = (y / 256) * Math.PI * 2;
+      const w1 = Math.sin(u * 4 + Math.cos(v * 3) * 1.4);
+      const w2 = Math.cos(v * 5 + Math.sin(u * 4) * 1.3);
+      const w3 = Math.sin((u + v) * 3 - Math.cos(u * 2 - v * 3));
+      const ridge = 1.0 - Math.abs(w1 + w2 * 0.7 + w3 * 0.5) * 0.5;
+      const bright = Math.pow(Math.max(0, ridge), 3.4);
+      const val = Math.min(255, Math.round(bright * 255));
+      const idx = (y * 256 + x) * 4;
+      data[idx] = Math.round(val * 0.85);
+      data[idx + 1] = val;
+      data[idx + 2] = Math.min(255, Math.round(val * 1.1));
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return registerTex(tex);
+}
+
+export function createBuildingRoughnessTexture() {
+  const { canvas, ctx } = makeCanvas(256);
+  ctx.fillStyle = '#cfcfcf';
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 4200; i += 1) {
+    const v = 175 + Math.floor(rand() * 70);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rand() * 256, rand() * 256, 4, 4);
+  }
+  // Slightly smoother horizontal cornice/trim lines & subtle vertical rain streaks
+  ctx.fillStyle = 'rgba(130,130,130,0.45)';
+  for (const ry of [60, 128, 192]) ctx.fillRect(0, ry, 256, 6);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return registerTex(tex);
+}
+
+export function createGroundRoughnessTexture() {
+  const { canvas, ctx } = makeCanvas(256);
+  ctx.fillStyle = '#e5e5e5';
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 521;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 3600; i += 1) {
+    const v = 195 + Math.floor(rand() * 58);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rand() * 256, rand() * 256, 5, 5);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return registerTex(tex);
+}
+
+export function createRubberRoughnessTexture() {
+  const { canvas, ctx } = makeCanvas(128);
+  ctx.fillStyle = '#e2e2e2';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#b4b4b4';
+  for (let y = 0; y < 128; y += 16) {
+    ctx.fillRect(0, y, 128, 5);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return registerTex(tex);
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);

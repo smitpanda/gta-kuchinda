@@ -6,8 +6,10 @@ import {
   createAsphaltRoughnessTexture,
   createAsphaltTexture,
   createBuildingFacadeTexture,
+  createBuildingRoughnessTexture,
   createCurbPBRTexture,
   createGroundNormalTexture,
+  createGroundRoughnessTexture,
   createGroundTexture,
   createLabelSprite,
   createPaverTexture,
@@ -16,6 +18,7 @@ import {
   createShutterNormalTexture,
   createShutterTexture,
   createSignTexture,
+  createWaterCausticsTexture,
   createWaterNormalTexture,
 } from './textures.js';
 
@@ -293,10 +296,13 @@ export function buildKuchindaOsmWorld(scene, osmData) {
   groundTex.repeat.set(32, 32);
   const groundNormal = createGroundNormalTexture();
   groundNormal.repeat.set(32, 32);
+  const groundRough = createGroundRoughnessTexture();
+  groundRough.repeat.set(32, 32);
   const groundMat = new THREE.MeshStandardMaterial({
     map: groundTex,
     normalMap: groundNormal,
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: groundRough,
+    normalScale: new THREE.Vector2(0.58, 0.58),
     roughness: 0.96,
     metalness: 0.0,
   });
@@ -522,22 +528,79 @@ export function buildKuchindaOsmWorld(scene, osmData) {
     worldGroup.add(bInst);
   }
 
-  // 3. Rivers & Ponds — realistic reflective water (MeshPhysicalMaterial + scrolling normalMap!)
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b7aa8,
-    emissive: 0x023855,
-    emissiveIntensity: 0.16,
-    normalMap: waterNormalTex,
-    normalScale: new THREE.Vector2(0.55, 0.55),
-    roughness: 0.06,
-    metalness: 0.14,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    reflectivity: 1.0,
-    envMapIntensity: 1.45,
+  // 3. Rivers & Ponds — lightweight animated Fresnel + ripple normal + caustics water shader!
+  const waterCausticsTex = createWaterCausticsTexture();
+  const waterUniforms = {
+    uTime: { value: 0 },
+    uNormalMap: { value: waterNormalTex },
+    uCausticsMap: { value: waterCausticsTex },
+    uSunDir: { value: new THREE.Vector3(0.55, 0.62, 0.45).normalize() },
+    uFogColor: { value: new THREE.Color(0xdce7f0) },
+    uFogDensity: { value: 0.0011 },
+    uNight: { value: 0.0 },
+  };
+  const waterMat = new THREE.ShaderMaterial({
+    uniforms: waterUniforms,
     transparent: true,
-    opacity: 0.92,
     side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform sampler2D uNormalMap;
+      uniform sampler2D uCausticsMap;
+      uniform vec3 uSunDir;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+      uniform float uNight;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      void main() {
+        // World-space UVs keep ripple & caustic scale uniform across all rivers and ponds!
+        vec2 wuv = vWorldPos.xz * 0.035;
+        vec3 n1 = texture2D(uNormalMap, wuv + vec2(uTime * 0.042, uTime * 0.024)).rgb * 2.0 - 1.0;
+        vec3 n2 = texture2D(uNormalMap, wuv * 1.45 - vec2(uTime * 0.031, -uTime * 0.037)).rgb * 2.0 - 1.0;
+        vec3 N = normalize(vec3((n1.x + n2.x) * 0.32, 1.0, (n1.y + n2.y) * 0.32));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        // Shallow turquoise bank tint vs deep river sapphire
+        float bankEdge = 1.0 - smoothstep(0.0, 0.28, min(vUv.x, 1.0 - vUv.x));
+        vec3 deepCol = mix(vec3(0.03, 0.34, 0.56), vec3(0.02, 0.11, 0.22), uNight);
+        vec3 shallowCol = mix(vec3(0.08, 0.62, 0.72), vec3(0.04, 0.18, 0.28), uNight);
+        vec3 baseCol = mix(deepCol, shallowCol, bankEdge * 0.72);
+
+        // Animated sunlit caustics shimmering beneath ripples
+        vec2 cuv1 = vWorldPos.xz * 0.07 + N.xz * 0.14 + vec2(uTime * 0.055, uTime * 0.032);
+        vec2 cuv2 = vWorldPos.xz * 0.095 - N.xz * 0.12 - vec2(uTime * 0.038, -uTime * 0.048);
+        vec3 caust = texture2D(uCausticsMap, cuv1).rgb * texture2D(uCausticsMap, cuv2).rgb;
+        float caustStrength = mix(0.65 + bankEdge * 0.55, 0.14, uNight);
+        baseCol += vec3(0.45, 0.92, 1.0) * caust * caustStrength;
+
+        // Fresnel sky rim reflection + soft sun specular sparkle glint
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        vec3 skyRefl = mix(vec3(0.68, 0.86, 0.98), vec3(0.09, 0.16, 0.30), uNight);
+        vec3 col = mix(baseCol, skyRefl, fresnel * 0.62);
+
+        vec3 H = normalize(uSunDir + V);
+        float spec = pow(max(dot(N, H), 0.0), 64.0);
+        col += mix(vec3(1.0, 0.94, 0.78), vec3(0.45, 0.6, 0.95), uNight) * spec * mix(0.95, 0.28, uNight);
+
+        // Distance-matched FogExp2 so far rivers blend into horizon haze
+        float dist = length(cameraPosition - vWorldPos);
+        float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+        col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+        gl_FragColor = vec4(col, mix(0.91, 0.84, bankEdge * 0.25));
+      }
+    `,
   });
   const bankMat = new THREE.MeshStandardMaterial({
     map: curbTex,
@@ -705,15 +768,16 @@ export function buildKuchindaOsmWorld(scene, osmData) {
     worldGroup.add(tInst, cInst);
   }
 
-  // 7. Core Hub, Locked Adjacency Pairs, Hero Shopfronts & Instanced Town Context (Step 2 — NO traffic/pedestrians/vehicles!)
+  // 7. Core Hub, Locked Adjacency Pairs, Hero Shopfronts & Instanced Town Context
+  const buildingRough = createBuildingRoughnessTexture();
   const facadeMats = {
-    market: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('market'), normalMap: plasterNormal, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.84 }),
-    home2F: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('home2F'), normalMap: plasterNormal, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.86 }),
-    shop1F: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('shop1F'), normalMap: plasterNormal, normalScale: new THREE.Vector2(0.38, 0.38), roughness: 0.82 }),
-    hotel: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('hotel'), normalMap: plasterNormal, normalScale: new THREE.Vector2(0.3, 0.3), roughness: 0.78 }),
-    office: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('office'), normalMap: plasterNormal, normalScale: new THREE.Vector2(0.28, 0.28), roughness: 0.72, metalness: 0.06 }),
+    market: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('market'), normalMap: plasterNormal, roughnessMap: buildingRough, normalScale: new THREE.Vector2(0.42, 0.42), roughness: 0.86 }),
+    home2F: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('home2F'), normalMap: plasterNormal, roughnessMap: buildingRough, normalScale: new THREE.Vector2(0.42, 0.42), roughness: 0.88 }),
+    shop1F: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('shop1F'), normalMap: plasterNormal, roughnessMap: buildingRough, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.84 }),
+    hotel: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('hotel'), normalMap: plasterNormal, roughnessMap: buildingRough, normalScale: new THREE.Vector2(0.36, 0.36), roughness: 0.78 }),
+    office: new THREE.MeshStandardMaterial({ map: createBuildingFacadeTexture('office'), normalMap: plasterNormal, roughnessMap: buildingRough, normalScale: new THREE.Vector2(0.34, 0.34), roughness: 0.72, metalness: 0.08 }),
   };
-  const roofSlabMat = new THREE.MeshStandardMaterial({ map: createRoofTexture(), normalMap: plasterNormal, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.88 });
+  const roofSlabMat = new THREE.MeshStandardMaterial({ map: createRoofTexture(), normalMap: plasterNormal, roughnessMap: buildingRough, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.9 });
   const shutterTex = createShutterTexture();
 
   const kaluPlace = (osmData.places || []).find((p) => p.type === 'open_field');
@@ -797,6 +861,7 @@ export function buildKuchindaOsmWorld(scene, osmData) {
     forestTrees: [],
     waterMeshes,
     waterNormalTex,
+    waterUniforms,
     streetLampMat,
     placesById,
     dropoffs: [],

@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import * as CANNON from 'cannon-es';
 import kuchindaOsmMap from '../data/kuchinda_osm_map.json';
 import gameLogger from '../utils/gameLogger.js';
@@ -31,18 +35,20 @@ const QUALITY_PRESETS = {
     label: '60 FPS',
     dprCap: 1.25,
     shadows: true,
-    softShadows: false,
+    softShadows: true,
     shadowSize: 1024,
-    shadowRange: 44, // ~88m player-centered shadow frustum
+    shadowRange: 46, // ~92m tight player-centered soft shadow frustum
+    bloomScale: 0.5, // half-res conservative bloom for crisp lights at high FPS
+    bloomStrength: 0.32,
     anisotropy: 4,
-    envIntensity: 0.78,
-    useLightbarLights: false, // use fast additive glow sprites on 60 FPS!
+    envIntensity: 0.85,
+    useLightbarLights: false, // fast additive glow sprites + emissive bloom
     maxTraffic: 10,
     maxPeds: 14,
     cameraFar: 2200,
     labelCull: 380,
-    fogDay: 0.0011,
-    fogNight: 0.0016,
+    fogDay: 0.00108,
+    fogNight: 0.00155,
   },
   pc_high: {
     label: 'PC High',
@@ -51,32 +57,36 @@ const QUALITY_PRESETS = {
     softShadows: true,
     shadowSize: 2048,
     shadowRange: 85,
+    bloomScale: 1.0,
+    bloomStrength: 0.36,
     anisotropy: 8,
-    envIntensity: 0.92,
+    envIntensity: 0.98,
     useLightbarLights: true,
     maxTraffic: 16,
     maxPeds: 18,
     cameraFar: 2600,
     labelCull: 480,
-    fogDay: 0.00095,
-    fogNight: 0.0014,
+    fogDay: 0.00092,
+    fogNight: 0.00138,
   },
   mobile: {
     label: 'Mobile',
     dprCap: 1.5,
-    shadows: false, // disable heavy real-time shadow maps on mobile/iPhone for smooth 60 FPS
+    shadows: false, // keep mobile locked smooth; contact-shadow AO blobs stay active under every vehicle
     softShadows: false,
     shadowSize: 512,
     shadowRange: 36,
+    bloomScale: 0.35, // lightweight downscaled bloom so headlights/lamps/sparks still shimmer on phones
+    bloomStrength: 0.24,
     anisotropy: 2,
-    envIntensity: 0.62,
+    envIntensity: 0.72,
     useLightbarLights: false,
     maxTraffic: 8,
     maxPeds: 12,
     cameraFar: 1650,
     labelCull: 220,
-    fogDay: 0.00145,
-    fogNight: 0.0019,
+    fogDay: 0.00135,
+    fogNight: 0.0018,
   },
 };
 
@@ -856,10 +866,10 @@ export class KuchindaGameEngine {
       // Safe fallback
     }
 
-    // Soft daylight hemisphere + shadow-casting directional sun
-    this.hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x5c7244, 0.94);
+    // Soft sky-blue top + warm Odisha sun-bounce ground HemisphereLight + PCFSoftShadowMap sun
+    this.hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x7c6a4b, 0.98);
     this.scene.add(this.hemiLight);
-    this.sunLight = new THREE.DirectionalLight(0xffe8c8, 1.38);
+    this.sunLight = new THREE.DirectionalLight(0xffe6bf, 1.42);
     this.sunLight.position.set(HUB_POS.x + 120, 180, HUB_POS.z + 90);
     this.sunLight.shadow.camera.near = 20;
     this.sunLight.shadow.camera.far = 520;
@@ -868,9 +878,25 @@ export class KuchindaGameEngine {
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.045;
+    this.sunLight.shadow.radius = 2.4;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
+
+    // Conservative EffectComposer + UnrealBloomPass (high threshold so ONLY headlights/lamps/signage/sparks glow!)
+    this.composer = null;
+    this.bloomPass = null;
+    try {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.max(1, w * 0.5), Math.max(1, h * 0.5)), 0.32, 0.38, 0.92);
+      this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
+    } catch {
+      this.composer = null;
+      this.bloomPass = null;
+    }
 
     this.world = buildKuchindaOsmWorld(this.scene, kuchindaOsmMap);
     this.applyQualityPreset(this.quality);
@@ -883,6 +909,15 @@ export class KuchindaGameEngine {
     const h = this.container.clientHeight || window.innerHeight;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dprCap));
     this.renderer.setSize(w, h);
+    if (this.composer) {
+      this.composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dprCap));
+      this.composer.setSize(w, h);
+    }
+    if (this.bloomPass) {
+      const bs = preset.bloomScale ?? 0.5;
+      this.bloomPass.resolution.set(Math.max(1, Math.floor(w * bs)), Math.max(1, Math.floor(h * bs)));
+      this.bloomPass.strength = preset.bloomStrength ?? 0.32;
+    }
     this.camera.far = preset.cameraFar;
     this.camera.updateProjectionMatrix();
     this.renderer.shadowMap.enabled = preset.shadows;
@@ -1111,6 +1146,11 @@ export class KuchindaGameEngine {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      if (this.composer) this.composer.setSize(w, h);
+      if (this.bloomPass) {
+        const bs = (QUALITY_PRESETS[this.quality] || QUALITY_PRESETS.perf).bloomScale ?? 0.5;
+        this.bloomPass.resolution.set(Math.max(1, Math.floor(w * bs)), Math.max(1, Math.floor(h * bs)));
+      }
     };
     this._onBlur = () => {
       this.keys.clear();
@@ -1429,26 +1469,35 @@ export class KuchindaGameEngine {
     this.nightFactor = THREE.MathUtils.lerp(this.nightFactor, this.timeOfDay === 'night' ? 1 : 0, Math.min(1, dt * 3.5));
     const n = this.nightFactor;
 
-    // Live scrolling river & pond normal ripples
+    // Live scrolling river & pond caustics/ripples + Fresnel haze sync
     if (this.world.waterNormalTex) {
       this.world.waterNormalTex.offset.x = (this.elapsed * 0.045) % 1;
       this.world.waterNormalTex.offset.y = (this.elapsed * 0.025) % 1;
     }
     if (this.world.streetLampMat) {
-      this.world.streetLampMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 2.2, n);
+      this.world.streetLampMat.emissiveIntensity = THREE.MathUtils.lerp(0.55, 2.35, n);
     }
 
+    // Warm golden-daylight horizon blending into deep indigo night
     this.scene.background.setRGB(
-      THREE.MathUtils.lerp(0.8, 0.06, n),
-      THREE.MathUtils.lerp(0.9, 0.09, n),
-      THREE.MathUtils.lerp(0.965, 0.17, n)
+      THREE.MathUtils.lerp(0.84, 0.06, n),
+      THREE.MathUtils.lerp(0.90, 0.09, n),
+      THREE.MathUtils.lerp(0.955, 0.17, n)
     );
     this.scene.fog.color.copy(this.scene.background);
     const baseFog = THREE.MathUtils.lerp(qPreset.fogDay, qPreset.fogNight, n);
     this.scene.fog.density =
       this.viewMode === 'topdown' ? baseFog * 0.08 : this.viewMode === 'overview' ? baseFog * 0.24 : baseFog;
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.94, 0.56, n);
-    this.sunLight.intensity = THREE.MathUtils.lerp(1.38, 0.45, n);
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(1.08, 1.14, n);
+    if (this.world.waterUniforms) {
+      const wu = this.world.waterUniforms;
+      wu.uTime.value = this.elapsed;
+      wu.uFogColor.value.copy(this.scene.fog.color);
+      wu.uFogDensity.value = this.scene.fog.density;
+      wu.uNight.value = n;
+    }
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.98, 0.58, n);
+    this.sunLight.intensity = THREE.MathUtils.lerp(1.42, 0.46, n);
     if (this.sunLight.castShadow) {
       const sx = Math.round(this.player.x / 8) * 8;
       const sz = Math.round(this.player.z / 8) * 8;
@@ -1777,7 +1826,11 @@ export class KuchindaGameEngine {
     this.updateDust(dt);
     this.updateLighting(dt);
     this.updateCamera(dt);
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     if (this.running) this.drawRadar();
 
     this.hudTimer += dt;
@@ -1806,6 +1859,7 @@ export class KuchindaGameEngine {
       this._splashInst.material.dispose();
     }
     if (this._envRT) this._envRT.dispose();
+    if (this.composer) this.composer.dispose?.();
     if (this.traffic) this.traffic.dispose();
     if (this.pedestrians) this.pedestrians.dispose();
     if (this.sound) this.sound.dispose();

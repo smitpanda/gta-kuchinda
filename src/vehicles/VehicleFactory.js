@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createContactShadowTexture } from '../game/textures.js';
+import { createContactShadowTexture, createRubberRoughnessTexture } from '../game/textures.js';
 
 /**
  * 16 Distinct High-Detail Procedural PBR Vehicles for "GTA: Kuchinda — Shri Annapurna Edition"
@@ -132,6 +132,7 @@ export const ALL_VEHICLE_IDS = Object.keys(VEHICLE_PROFILES);
 
 // --- Shared Geometries & PBR Materials (mobile/iPhone friendly!) ---
 let shadowTex = null;
+let rubberRoughTex = null;
 const matCache = new Map();
 const geoCache = new Map();
 
@@ -155,7 +156,7 @@ function getPaintMat(color, metalness = 0.62, roughness = 0.2) {
   const key = `paint_${color}_${metalness}_${roughness}`;
   if (!matCache.has(key)) {
     matCache.set(key, markSharedMat(new THREE.MeshPhysicalMaterial({
-      color, metalness, roughness, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.3,
+      color, metalness, roughness, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.95, envMapIntensity: 1.48,
     })));
   }
   return matCache.get(key);
@@ -172,7 +173,10 @@ function getGlassMat() {
 
 function getRubberMat() {
   if (!matCache.has('rubber')) {
-    matCache.set('rubber', markSharedMat(new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.92, metalness: 0.05 })));
+    if (!rubberRoughTex) rubberRoughTex = createRubberRoughnessTexture();
+    matCache.set('rubber', markSharedMat(new THREE.MeshStandardMaterial({
+      color: 0x15161a, roughness: 0.94, roughnessMap: rubberRoughTex, metalness: 0.04,
+    })));
   }
   return matCache.get('rubber');
 }
@@ -303,8 +307,8 @@ function buildBeveledBody(pointsZY, width, bevelSize = 0.08, bevelThickness = 0.
 function addContactShadow(group, w, l) {
   if (!shadowTex) shadowTex = createContactShadowTexture();
   const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(w * 1.32, l * 1.18),
-    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.72 })
+    new THREE.PlaneGeometry(w * 1.44, l * 1.24),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.82 })
   );
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.04;
