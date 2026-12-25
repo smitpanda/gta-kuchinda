@@ -19,7 +19,9 @@ export class SoundEngine {
     this.unlocked = false;
     this._lastScreech = 0;
     this._lastCrash = 0;
+    this._lastImpact = 0;
     this._screechBuffer = null;
+    this._crunchBuffer = null;
   }
 
   unlock() {
@@ -71,6 +73,17 @@ export class SoundEngine {
       screechData[i] = (Math.random() * 2 - 1) * (1 - i / screechLen);
     }
     this._screechBuffer = screechBuf;
+
+    // Pre-generate reusable metallic crunch buffer for vehicle/heavy collisions (zero runtime allocation!)
+    const crunchLen = Math.floor(this.ctx.sampleRate * 0.28);
+    const crunchBuf = this.ctx.createBuffer(1, crunchLen, this.ctx.sampleRate);
+    const crunchData = crunchBuf.getChannelData(0);
+    for (let i = 0; i < crunchLen; i += 1) {
+      const env = Math.pow(1 - i / crunchLen, 1.35);
+      const rattle = Math.sin(i * 0.11) * 0.35 + (Math.random() * 2 - 1) * 0.85;
+      crunchData[i] = rattle * env;
+    }
+    this._crunchBuffer = crunchBuf;
 
     this.unlocked = true;
     this.setRadioMode(this.radioMode);
@@ -191,22 +204,84 @@ export class SoundEngine {
     osc2.stop(now + 0.36);
   }
 
-  playCrash() {
-    if (!this.ctx || this.muted) return;
+  playImpact(speedMs = 8, category = 'car', vehicleId = '') {
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
-    if (now - this._lastCrash < 0.35) return;
-    this._lastCrash = now;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(135, now);
-    osc.frequency.exponentialRampToValueAtTime(36, now + 0.22);
-    gain.gain.setValueAtTime(0.24, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    osc.connect(gain);
-    gain.connect(this.master);
-    osc.start(now);
-    osc.stop(now + 0.25);
+    // Throttled ~200ms cooldown prevents audio spam & lag during scrapes/pileups
+    if (now - this._lastImpact < 0.2) return;
+    this._lastImpact = now;
+
+    const intensity = Math.min(1.0, Math.max(0.28, speedMs / 16));
+    const isFire = vehicleId === 'fire_truck';
+    const isHeavy = category === 'heavy' || isFire;
+    const isTwoWheeler = category === 'bike' || category === 'scooter' || category === 'cycle';
+
+    // 1. Sub-bass body slam / thud (deeper & heavier for bus/truck/fire truck!)
+    const slam = this.ctx.createOscillator();
+    const slamG = this.ctx.createGain();
+    slam.type = isHeavy ? 'triangle' : 'sawtooth';
+    const startHz = isHeavy ? 96 : isTwoWheeler ? 165 : 132;
+    const endHz = isHeavy ? 26 : isTwoWheeler ? 58 : 38;
+    const slamDur = isHeavy ? 0.34 : isTwoWheeler ? 0.16 : 0.24;
+    slam.frequency.setValueAtTime(startHz, now);
+    slam.frequency.exponentialRampToValueAtTime(endHz, now + slamDur);
+    slamG.gain.setValueAtTime((isHeavy ? 0.42 : isTwoWheeler ? 0.18 : 0.28) * intensity, now);
+    slamG.gain.exponentialRampToValueAtTime(0.001, now + slamDur + 0.02);
+    slam.connect(slamG);
+    slamG.connect(this.master);
+    slam.onended = () => {
+      slam.disconnect();
+      slamG.disconnect();
+    };
+    slam.start(now);
+    slam.stop(now + slamDur + 0.03);
+
+    // 2. Metallic crunch / rattle burst using pre-allocated buffer
+    if (this._crunchBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._crunchBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isHeavy ? 620 : isTwoWheeler ? 1480 : 980, now);
+      bp.Q.value = isHeavy ? 2.2 : 3.4;
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime((isHeavy ? 0.3 : isTwoWheeler ? 0.14 : 0.22) * intensity, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + (isHeavy ? 0.28 : 0.2));
+      src.connect(bp);
+      bp.connect(cg);
+      cg.connect(this.master);
+      src.onended = () => {
+        src.disconnect();
+        bp.disconnect();
+        cg.disconnect();
+      };
+      src.start(now);
+      src.stop(now + 0.29);
+    }
+
+    // 3. Fire truck brief air-horn / siren chirp on hard impact!
+    if (isFire && intensity > 0.45) {
+      const h1 = this.ctx.createOscillator();
+      const hg = this.ctx.createGain();
+      h1.type = 'sawtooth';
+      h1.frequency.setValueAtTime(420, now + 0.05);
+      h1.frequency.exponentialRampToValueAtTime(340, now + 0.26);
+      hg.gain.setValueAtTime(0.001, now + 0.05);
+      hg.gain.linearRampToValueAtTime(0.16 * intensity, now + 0.08);
+      hg.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      h1.connect(hg);
+      hg.connect(this.master);
+      h1.onended = () => {
+        h1.disconnect();
+        hg.disconnect();
+      };
+      h1.start(now + 0.05);
+      h1.stop(now + 0.29);
+    }
+  }
+
+  playCrash() {
+    this.playImpact(10, 'car', '');
   }
 
   playDeliveryChime() {

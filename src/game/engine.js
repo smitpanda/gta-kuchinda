@@ -148,6 +148,10 @@ export class KuchindaGameEngine {
     this.vehicleId = 'family_scooter';
     this.sirenOn = false;
     this.energy = 100;
+    this.hp = 100;
+    this.helmetOn = true;
+    this.introActive = false;
+    this.introTimer = 0;
     this.cash = 250;
     this.score = 0;
     this.streak = 0;
@@ -496,13 +500,59 @@ export class KuchindaGameEngine {
   }
 
   triggerImpactEffects(impactSpeed, x, z, alertText = null) {
+    const spec = VEHICLE_PROFILES[this.vehicleId] || VEHICLE_PROFILES.sedan;
     const strength = Math.min(1.0, Math.max(0.15, impactSpeed / 16));
     this.shakeTime = Math.max(this.shakeTime, 0.14 + strength * 0.22);
     this.shakeMag = Math.max(this.shakeMag, 0.18 + strength * 0.58);
-    this.sound.playCrash();
+    this.sound.playImpact(impactSpeed, spec.category, spec.id);
     const puffs = Math.min(8, 3 + Math.round(strength * 5));
     for (let i = 0; i < puffs; i += 1) this.spawnSpark(x, z);
+
+    // HP damage with toggleable Helmet bonus (-55% crash damage on two-wheelers!)
+    if (impactSpeed > 4.8) {
+      const twoW = this.isTwoWheeler();
+      let dmg = Math.round(Math.min(28, impactSpeed * (twoW ? 1.5 : 0.7)));
+      if (twoW && this.helmetOn) dmg = Math.max(3, Math.round(dmg * 0.45));
+      this.hp = Math.max(0, this.hp - dmg);
+      if (this.hp <= 0) {
+        this.hp = 100;
+        this.respawnAtHospital('critical crash injuries');
+        return;
+      }
+      if (twoW && !alertText) {
+        this.showToast(this.helmetOn ? `🪖 Helmet Saved You! -${dmg} HP` : `⚠ No Helmet! -${dmg} HP (Press K)`);
+        return;
+      }
+    }
     if (alertText) this.showToast(alertText);
+  }
+
+  toggleHelmet() {
+    this.helmetOn = !this.helmetOn;
+    this.applyHelmetVisibility();
+    this.showToast(this.helmetOn ? '🪖 Helmet ON (-55% crash damage)' : 'Helmet OFF (Press K to equip)');
+    this.emitHud();
+  }
+
+  applyHelmetVisibility() {
+    const hGrp = this.vehicleObj?.riderMesh?.userData?.helmetGrp;
+    if (hGrp) hGrp.visible = Boolean(this.helmetOn);
+  }
+
+  tryNewVehicle() {
+    const ids = Object.keys(VEHICLE_PROFILES);
+    const idx = ids.indexOf(this.vehicleId);
+    const nextId = ids[(idx + 1) % ids.length];
+    this.spawnVehicle(nextId, true);
+    this.emitHud();
+  }
+
+  skipIntro() {
+    if (!this.introActive) return;
+    this.introActive = false;
+    this.introTimer = 0;
+    this.showToast('WASD / Touch: Drive • K: Helmet • G: Siren • V: Camera');
+    this.emitHud();
   }
 
   isTwoWheeler() {
@@ -589,6 +639,7 @@ export class KuchindaGameEngine {
     this.chassisBody.quaternion.setFromEuler(0, SDH_RESPAWN.yaw, 0);
     this.chassisBody.velocity.set(0, 0, 0);
     this.chassisBody.angularVelocity.set(0, 0, 0);
+    this.hp = 100;
     this.syncVehicleVisual(0.016, 0, false);
     this.sound.playDeliveryChime();
     gameLogger.logVehicle('water_respawn', spec.name, { waterName, respawn: 'Sub Divisional Hospital Kuchinda' });
@@ -703,6 +754,7 @@ export class KuchindaGameEngine {
     });
 
     this.raycastVehicle.addToWorld(this.physicsWorld);
+    this.applyHelmetVisibility();
     this.syncVehicleVisual(0.016, 0);
     gameLogger.logVehicle('spawn', spec.name, { id: spec.id, mass: p.mass, isEmergency: spec.isEmergency });
     this.showToast(`Driving: ${spec.name}`);
@@ -731,6 +783,7 @@ export class KuchindaGameEngine {
     const label = typeof item === 'string' ? item : item?.name || 'Rosi Gola';
     const price = typeof item === 'object' ? item?.price || 0 : 0;
     this.energy = 100;
+    this.hp = Math.min(100, this.hp + 35);
     this.turboSec = 15;
     this.lowEnergyWarned = false;
     this.sound.playDeliveryChime();
@@ -895,7 +948,9 @@ export class KuchindaGameEngine {
   start() {
     this.sound.unlock();
     this.running = true;
-    this.showToast('WASD: Drive • G: Siren • H: Horn • V: Camera');
+    // Play smooth 3-second cinematic intro pan over Shri Annapurna Sweets & Snacks!
+    this.introActive = true;
+    this.introTimer = 3.0;
     this.emitHud();
   }
 
@@ -1031,7 +1086,12 @@ export class KuchindaGameEngine {
       this.keys.add(e.code);
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
       if (!e.repeat) {
+        if (this.introActive && (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter')) {
+          this.skipIntro();
+          return;
+        }
         if (e.code === 'KeyV') this.toggleViewMode();
+        if (e.code === 'KeyK') this.toggleHelmet();
         if (e.code === 'KeyN') this.toggleDayNight();
         if (e.code === 'KeyG') this.toggleSiren();
         if (e.code === 'KeyE') {
@@ -1311,6 +1371,22 @@ export class KuchindaGameEngine {
       this._camTarget.set(this.player.x + Math.sin(ang) * 14, 6.2, this.player.z + Math.cos(ang) * 14);
       this.camera.position.lerp(this._camTarget, Math.min(1, dt * 3));
       this._camLook.set(HUB_POS.x + 2, 2.2, HUB_POS.z + 8);
+      this.camera.lookAt(this._camLook);
+      return;
+    }
+
+    // ~3-second cinematic restaurant intro orbiting Shri Annapurna Sweets & Snacks!
+    if (this.introActive) {
+      const t = 1 - Math.max(0, this.introTimer) / 3.0;
+      const sweepAng = THREE.MathUtils.lerp(-0.62, 0.55, t);
+      const radius = THREE.MathUtils.lerp(22, 16.5, t);
+      this._camTarget.set(
+        HUB_POS.x + Math.sin(sweepAng) * radius,
+        THREE.MathUtils.lerp(11.5, 6.8, t),
+        HUB_POS.z + Math.cos(sweepAng) * radius + 4.5
+      );
+      this.camera.position.lerp(this._camTarget, Math.min(1, dt * 5));
+      this._camLook.set(HUB_POS.x + 2.5, 5.4, HUB_POS.z + 1.5);
       this.camera.lookAt(this._camLook);
       return;
     }
@@ -1620,6 +1696,10 @@ export class KuchindaGameEngine {
       streak: this.streak,
       deliveriesDone: this.deliveriesDone,
       energy: Math.round(this.energy),
+      hp: Math.round(this.hp),
+      helmetOn: Boolean(this.helmetOn),
+      isTwoWheeler: Boolean(this.isTwoWheeler()),
+      introActive: Boolean(this.introActive),
       boost: Math.round(this.boost),
       speedKmh: Math.round(this.player.speed),
       vehicleId: spec.id,
@@ -1672,7 +1752,11 @@ export class KuchindaGameEngine {
       this.toast.timer -= dt;
       if (this.toast.timer <= 0) this.toast = null;
     }
-    if (this.running) this.updatePlayer(dt);
+    if (this.introActive) {
+      this.introTimer -= dt;
+      if (this.introTimer <= 0) this.skipIntro();
+    }
+    if (this.running && !this.introActive) this.updatePlayer(dt);
     const activeSpec = VEHICLE_PROFILES[this.vehicleId];
     if (this.traffic) {
       this.traffic.update(

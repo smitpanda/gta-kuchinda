@@ -20,6 +20,10 @@ const INITIAL_HUD = {
   streak: 0,
   deliveriesDone: 0,
   energy: 100,
+  hp: 100,
+  helmetOn: true,
+  isTwoWheeler: true,
+  introActive: false,
   boost: 100,
   speedKmh: 0,
   vehicleId: 'family_scooter',
@@ -46,7 +50,12 @@ const INITIAL_HUD = {
 
 function detectTouchDevice() {
   if (typeof window === 'undefined') return false;
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 768;
+  return (
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0 ||
+    window.innerWidth <= 768 ||
+    (window.innerHeight <= 520 && window.innerWidth <= 960)
+  );
 }
 
 class GameErrorBoundary extends React.Component {
@@ -100,14 +109,49 @@ function GameApp() {
   const [promoOpen, setPromoOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hubExpanded, setHubExpanded] = useState(() => !detectTouchDevice());
+  const [foodDismissed, setFoodDismissed] = useState(false);
+  const [orientationPref, setOrientationPref] = useState('auto'); // 'auto' | 'landscape' | 'portrait'
+  const [isLandscapeViewport, setIsLandscapeViewport] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(orientation: landscape)').matches
+      : false
+  );
   const [isTouch, setIsTouch] = useState(detectTouchDevice);
   const [initError, setInitError] = useState(null);
 
   useEffect(() => {
-    const onResize = () => setIsTouch(detectTouchDevice());
+    const mq = window.matchMedia?.('(orientation: landscape)');
+    const onResize = () => {
+      setIsTouch(detectTouchDevice());
+      setIsLandscapeViewport(Boolean(mq ? mq.matches : window.innerWidth > window.innerHeight));
+    };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    mq?.addEventListener?.('change', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      mq?.removeEventListener?.('change', onResize);
+    };
   }, []);
+
+  // Automatically re-enable Energy Refill prompt once player leaves and revisits the hub
+  useEffect(() => {
+    if (!hud.nearHub && foodDismissed) setFoodDismissed(false);
+  }, [hud.nearHub, foodDismissed]);
+
+  const toggleOrientation = () => {
+    const next = orientationPref === 'landscape' ? 'portrait' : 'landscape';
+    setOrientationPref(next);
+    try {
+      screen.orientation?.lock?.(next).catch(() => {});
+    } catch {
+      // Safe fallback on iOS Safari where orientation.lock isn't supported
+    }
+  };
+
+  const effectiveLandscape =
+    orientationPref === 'landscape' || (orientationPref === 'auto' && isLandscapeViewport && isTouch);
 
   useEffect(() => {
     if (!mountRef.current) return undefined;
@@ -135,7 +179,7 @@ function GameApp() {
     if (engineRef.current && radarRef.current) {
       engineRef.current.setRadarCanvas(radarRef.current);
     }
-  }, [hud.running]);
+  }, [hud.running, hud.introActive]);
 
   // Mount existing createLogBagWidget lazily inside collapsible drawer (collapsed by default)
   useEffect(() => {
@@ -179,9 +223,10 @@ function GameApp() {
   });
 
   const energyColor = hud.energy > 45 ? '#22c55e' : hud.energy > 20 ? '#f59e0b' : '#ef4444';
+  const hpColor = (hud.hp ?? 100) > 55 ? '#22c55e' : (hud.hp ?? 100) > 25 ? '#f59e0b' : '#ef4444';
 
   return (
-    <div className={`game-shell ${hud.turboSec > 0 ? 'turbo-active' : ''}`}>
+    <div className={`game-shell ${hud.turboSec > 0 ? 'turbo-active' : ''} ${effectiveLandscape ? 'landscape-mode' : ''}`}>
       <div className="canvas-mount" ref={mountRef} />
 
       {initError && (
@@ -231,7 +276,24 @@ function GameApp() {
         </div>
       )}
 
-      {hud.running && (
+      {hud.running && hud.introActive && (
+        <div className="intro-overlay">
+          <div className="intro-banner">
+            <span className="intro-eyebrow">Welcome to Kuchinda • Sambalpur, Odisha 768222</span>
+            <h2>Shri Annapurna Sweets &amp; Snacks</h2>
+            <p>Rosi Gola · Kaju Katli · Chena Podi · Biri Bara · Idli</p>
+          </div>
+          <button
+            type="button"
+            className="intro-skip-btn"
+            onClick={() => engineRef.current?.skipIntro()}
+          >
+            Skip ▸
+          </button>
+        </div>
+      )}
+
+      {hud.running && !hud.introActive && (
         <div className="hud">
           {/* Top Left: Cash / Score / Streak / Energy / Boost / Wanted */}
           <div className="top-left">
@@ -254,6 +316,16 @@ function GameApp() {
             </div>
 
             <div className="hud-panel bars-box">
+              <div className="bar-line">
+                <span className="bar-label">HP</span>
+                <div className="bar-track">
+                  <div
+                    className="bar-fill"
+                    style={{ width: `${hud.hp ?? 100}%`, background: hpColor }}
+                  />
+                </div>
+                <span>{hud.hp ?? 100}%</span>
+              </div>
               <div className="bar-line">
                 <span className="bar-label">Energy</span>
                 <div className="bar-track">
@@ -383,6 +455,24 @@ function GameApp() {
                 >
                   🚗 Garage (16)
                 </button>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => engineRef.current?.tryNewVehicle()}
+                  title="Cycle to the next vehicle on nearby clear road"
+                >
+                  🎲 Try New Vehicle
+                </button>
+                {hud.isTwoWheeler && (
+                  <button
+                    type="button"
+                    className={`chip-btn ${hud.helmetOn ? 'active' : ''}`}
+                    onClick={() => engineRef.current?.toggleHelmet()}
+                    title="Toggle Helmet (-55% crash damage on 2-wheelers)"
+                  >
+                    🪖 {hud.helmetOn ? 'Helmet ON' : 'Helmet OFF'}
+                  </button>
+                )}
                 {hud.isEmergency && (
                   <button
                     type="button"
@@ -404,6 +494,28 @@ function GameApp() {
 
             {isTouch && mobileMenuOpen && (
               <div className="mobile-menu-panel interactive">
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => {
+                    engineRef.current?.tryNewVehicle();
+                    setMobileMenuOpen(false);
+                  }}
+                >
+                  🎲 Try New Vehicle
+                </button>
+                {hud.isTwoWheeler && (
+                  <button
+                    type="button"
+                    className={`chip-btn ${hud.helmetOn ? 'active' : ''}`}
+                    onClick={() => engineRef.current?.toggleHelmet()}
+                  >
+                    🪖 {hud.helmetOn ? 'Helmet ON' : 'Helmet OFF'}
+                  </button>
+                )}
+                <button type="button" className="chip-btn" onClick={toggleOrientation}>
+                  📱 {effectiveLandscape ? 'Portrait' : 'Landscape'}
+                </button>
                 <button type="button" className="chip-btn" onClick={() => engineRef.current?.cycleQuality()}>
                   ⚙ {hud.quality}
                 </button>
@@ -430,9 +542,19 @@ function GameApp() {
               <div className="hud-panel garage-drawer interactive">
                 <div className="garage-head">
                   <span>GARAGE • 16 PBR VEHICLES</span>
-                  <button type="button" className="garage-close" onClick={() => setGarageOpen(false)}>
-                    ✕
-                  </button>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="chip-btn"
+                      style={{ padding: '2px 7px', fontSize: 10 }}
+                      onClick={() => engineRef.current?.tryNewVehicle()}
+                    >
+                      🎲 Next
+                    </button>
+                    <button type="button" className="garage-close" onClick={() => setGarageOpen(false)}>
+                      ✕
+                    </button>
+                  </div>
                 </div>
                 <div className="garage-tabs">
                   {GARAGE_CATEGORIES.map((cat) => (
@@ -662,12 +784,22 @@ function GameApp() {
             </div>
           )}
 
-          {/* Exclusive Shri Annapurna Food Refill Menu */}
-          {hud.nearHub && hud.energy < 98 && (
+          {/* Exclusive Shri Annapurna Food Refill Menu (non-overlapping with close ✕ button) */}
+          {hud.nearHub && hud.energy < 98 && !foodDismissed && (
             <div className="hud-panel food-card interactive">
               <div className="food-title">
-                <span>Shri Annapurna Sweets &amp; Snacks — Energy Refill</span>
-                <span style={{ color: '#4ade80' }}>₹{hud.cash}</span>
+                <span>Shri Annapurna — Energy Refill</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ color: '#4ade80' }}>₹{hud.cash}</span>
+                  <button
+                    type="button"
+                    className="food-close-btn"
+                    aria-label="Close Energy Refill"
+                    onClick={() => setFoodDismissed(true)}
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
               <div className="food-grid">
                 {FOOD_MENU.map((item) => (

@@ -460,16 +460,27 @@ function createRiderOrDriver(kind = 'bike', outfitColor = 0x1e3a8a) {
   const torso = new THREE.Mesh(getGeo('r_torso', () => new THREE.CylinderGeometry(0.18, 0.2, 0.56, 8)), torsoMat);
   torso.position.y = 0.28;
   const head = new THREE.Mesh(
-    getGeo(kind === 'car' ? 'r_head_c' : 'r_head_b', () => new THREE.SphereGeometry(kind === 'car' ? 0.14 : 0.17, 10, 8)),
-    kind === 'car' || kind === 'cycle' ? skinMat : helmMat
+    getGeo(kind === 'car' ? 'r_head_c' : 'r_head_b', () => new THREE.SphereGeometry(kind === 'car' ? 0.14 : 0.145, 10, 8)),
+    skinMat
   );
   head.position.y = 0.68;
   grp.add(torso, head);
 
-  if (kind === 'bike' || kind === 'scooter') {
-    const visor = new THREE.Mesh(getGeo('r_visor', () => new THREE.BoxGeometry(0.22, 0.08, 0.12)), visorMat);
-    visor.position.set(0, 0.69, 0.13);
-    grp.add(visor);
+  if (kind === 'bike' || kind === 'scooter' || kind === 'cycle') {
+    const helmetGrp = new THREE.Group();
+    const shell = new THREE.Mesh(
+      getGeo(kind === 'cycle' ? 'r_hc_geo' : 'r_hb_geo', () => new THREE.SphereGeometry(kind === 'cycle' ? 0.165 : 0.18, 10, 8)),
+      helmMat
+    );
+    shell.position.y = 0.70;
+    helmetGrp.add(shell);
+    if (kind !== 'cycle') {
+      const visor = new THREE.Mesh(getGeo('r_visor', () => new THREE.BoxGeometry(0.22, 0.08, 0.12)), visorMat);
+      visor.position.set(0, 0.69, 0.13);
+      helmetGrp.add(visor);
+    }
+    grp.add(helmetGrp);
+    grp.userData.helmetGrp = helmetGrp;
   }
   if (kind !== 'car') {
     for (const side of [-1, 1]) {

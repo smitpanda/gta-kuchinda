@@ -471,17 +471,95 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Food Refill Menu at Shri Annapurna */
+/* Food Refill Menu at Shri Annapurna (positioned clear of minimap & drive pedals) */
 .food-card {
   position: absolute;
-  bottom: 16px;
+  bottom: 72px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(94vw, 470px);
-  padding: 10px 12px;
+  width: min(92vw, 450px);
+  padding: 9px 12px;
   border-color: var(--border-amber);
-  background: rgba(24, 16, 12, 0.92);
+  background: rgba(24, 16, 12, 0.94);
   z-index: 25;
+}
+
+.food-close-btn {
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fef3c7;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* 3-Second Cinematic Restaurant Intro Overlay */
+.intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 24px 20px max(34px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(12, 10, 9, 0.65), transparent 45%);
+}
+
+.intro-banner {
+  text-align: center;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: rgba(18, 15, 13, 0.8);
+  border: 1px solid var(--border-amber);
+  backdrop-filter: blur(8px);
+}
+
+.intro-eyebrow {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde68a;
+  margin-bottom: 4px;
+}
+
+.intro-banner h2 {
+  margin: 0;
+  font-size: clamp(20px, 4.5vw, 30px);
+  color: #fef3c7;
+}
+
+.intro-banner p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #d6d3d1;
+}
+
+.intro-skip-btn {
+  pointer-events: auto;
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  cursor: pointer;
+  border: 1.5px solid #fbbf24;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: rgba(18, 15, 13, 0.88);
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
 }
 
 .food-title {
@@ -702,26 +780,28 @@ body,
 
 .mobile-compact-hub {
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
   flex-wrap: nowrap;
+  margin-top: 6px;
+  z-index: 15;
 }
 
 .mobile-menu-panel {
   position: absolute;
-  top: 40px;
+  top: 42px;
   right: 0;
   z-index: 45;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   justify-content: flex-end;
-  max-width: 224px;
-  padding: 7px;
+  max-width: 248px;
+  padding: 8px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.96);
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
 }
 
 /* Portrait & Narrow Mobile Screens (iPhone / Android <= 768px) */
@@ -803,8 +883,11 @@ body,
     grid-template-columns: repeat(3, 1fr);
   }
   .food-card {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 162px);
-    width: min(94vw, 360px);
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 196px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 340px);
+    padding: 8px 10px;
   }
   .enter-prompt {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 168px);
@@ -812,7 +895,7 @@ body,
     padding: 8px 14px;
   }
   .toast {
-    top: calc(max(8px, env(safe-area-inset-top)) + 132px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 148px);
     font-size: 11.5px;
     padding: 5px 10px;
     max-width: 88vw;
@@ -820,22 +903,67 @@ body,
   }
 }
 
-/* Mobile Landscape (short viewport height <= 520px) */
+/* Mobile Landscape (auto-detected via media query OR explicit Landscape toggle class!) */
 @media (max-height: 520px) and (max-width: 960px) {
+  .top-right {
+    top: max(6px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .top-left {
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    gap: 4px;
+  }
+  .mini-toolbar {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .chip-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .stat-pill {
+    padding: 4px 7px;
+    font-size: 10.5px;
+  }
   .radar-canvas {
     width: 72px;
     height: 72px;
   }
   .bottom-left {
     bottom: calc(max(10px, env(safe-area-inset-bottom)) + 86px);
-    left: 10px;
+    left: max(10px, env(safe-area-inset-left));
   }
   .vehicle-chip {
     display: none;
   }
   .bars-box {
-    width: 146px;
-    padding: 4px 6px;
+    width: 152px;
+    padding: 4px 7px;
+    gap: 3px;
+  }
+  .bar-label {
+    width: 38px;
+    font-size: 9.5px;
+  }
+  .order-card {
+    width: min(36vw, 220px);
+    padding: 6px 8px;
+    font-size: 10.5px;
+  }
+  .food-card {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: min(52vw, 350px);
+    padding: 6px 9px;
+  }
+  .toast {
+    top: max(46px, calc(env(safe-area-inset-top) + 42px));
+    font-size: 11px;
+    padding: 4px 10px;
   }
   .touch-btn.steer {
     width: 62px;
@@ -857,6 +985,44 @@ body,
     height: 42px;
     font-size: 17px;
   }
+}
+
+.game-shell.landscape-mode .radar-canvas {
+  width: 72px;
+  height: 72px;
+}
+.game-shell.landscape-mode .bottom-left {
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 86px);
+  left: max(10px, env(safe-area-inset-left));
+}
+.game-shell.landscape-mode .food-card {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(54vw, 350px);
+  padding: 6px 9px;
+}
+.game-shell.landscape-mode .bars-box {
+  width: 156px;
+  padding: 4px 7px;
+}
+.game-shell.landscape-mode .touch-btn.steer {
+  width: 60px;
+  height: 60px;
+  font-size: 22px;
+}
+.game-shell.landscape-mode .touch-btn.gas {
+  width: 62px;
+  height: 62px;
+  font-size: 22px;
+}
+.game-shell.landscape-mode .touch-btn.brake {
+  width: 50px;
+  height: 50px;
+  font-size: 12px;
+}
+.game-shell.landscape-mode .touch-btn.boost {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
 }
 
 /* Grouped Garage / 16-Vehicle Picker Drawer */
