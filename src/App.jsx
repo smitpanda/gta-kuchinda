@@ -748,7 +748,7 @@ function GameApp() {
               type="button"
               className="enter-prompt interactive"
               style={{
-                bottom: hud.nearHub && hud.energy < 98 ? 152 : isTouch ? 152 : 76,
+                bottom: hud.nearHub && hud.energy < 98 ? 198 : isTouch ? 172 : 84,
                 background: 'linear-gradient(135deg, #ea580c, #dc2626)',
                 borderColor: '#fde047',
                 fontSize: 15,

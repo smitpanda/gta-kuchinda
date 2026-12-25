@@ -172,7 +172,7 @@ export class KuchindaGameEngine {
     this.initDeliveryBeacon();
     this.initDustPool();
     this.traffic = new TrafficManager(this.scene, kuchindaOsmMap);
-    this.pedestrians = new PedestrianManager(this.scene, kuchindaOsmMap.places || [], this.world.mainMarketPos, 160);
+    this.pedestrians = new PedestrianManager(this.scene, kuchindaOsmMap.places || [], this.world.mainMarketPos, 160, this.world.plotCrowds || []);
     this.spawnVehicle(this.vehicleId, false);
     this.bindEvents();
 
@@ -1593,6 +1593,7 @@ export class KuchindaGameEngine {
       { id: 'royal_galaxy_hotel', color: '#818cf8', r: 3.0 },
       { id: 'a1_interior', color: '#94a3b8', r: 2.6 },
       { id: 'hotel_delux', color: '#f43f5e', r: 2.8 },
+      { id: 'kuchinda_main_market_complex', color: '#38bdf8', r: 4.2 },
     ];
     for (const m of rgcMarkers) {
       const pl = this.world.placesById?.get(m.id);

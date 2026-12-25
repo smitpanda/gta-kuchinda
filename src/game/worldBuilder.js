@@ -722,7 +722,10 @@ export function buildKuchindaOsmWorld(scene, osmData) {
   for (const place of osmData.places || []) {
     placesById.set(place.id, place);
     const { x, z } = place.coords;
-    if (place.id === HUB_ID) {
+    const placeId = place.id;
+    if (placeId === 'kuchinda_main_market_complex') {
+      // Rendered with custom Plot B multi-storey complex & Bus Stop in buildCommercialPlots()
+    } else if (placeId === HUB_ID) {
       hubPickupRing = buildAnnapurnaHub(worldGroup, place, shutterTex, shutterNormal, colliders, labelSprites);
     } else if (place.id === 'bindal_tyres') {
       buildBindalTyres(worldGroup, place, colliders, labelSprites);
@@ -749,6 +752,9 @@ export function buildKuchindaOsmWorld(scene, osmData) {
   // Optimized instanced background town houses & roadside trees (5 draw calls total, zero road/pond/landmark overlaps!)
   const mainMarketPos = buildMainMarketNearHospital(worldGroup, osmData.places || [], labelSprites);
 
+  // Build Plots A, B (Biggest Kuchinda Main Market Complex + Bus Stop), and C north of Shri Annapurna Hub!
+  const plotCrowds = buildCommercialPlots(worldGroup, facadeMats, roofSlabMat, shutterTex, shutterNormal, colliders, labelSprites);
+
   const bgStats = buildInstancedTownContext(
     worldGroup,
     allRoads,
@@ -759,7 +765,8 @@ export function buildKuchindaOsmWorld(scene, osmData) {
     brokenBridgeData,
     roadGrid,
     facadeMats,
-    mainMarketPos
+    mainMarketPos,
+    plotCrowds
   );
 
   // Hidden placeholder objects expected by engine lifecycle
@@ -810,6 +817,7 @@ export function buildKuchindaOsmWorld(scene, osmData) {
     hubPos,
     hubDropPos,
     mainMarketPos,
+    plotCrowds,
     kaluPos: kaluPlace ? kaluPlace.coords : { x: -310, z: -240 },
     kaluRadius: kaluPlace?.radius || 48,
     stats: {
@@ -1327,7 +1335,7 @@ function buildBindalTyres(worldGroup, place, colliders, labelSprites) {
   labelSprites.push({ sprite, x, z });
 }
 
-function buildInstancedTownContext(worldGroup, allRoads, places, rivers, ponds, zones, brokenBridge, roadGrid, facadeMats, mainMarketPos = null) {
+function buildInstancedTownContext(worldGroup, allRoads, places, rivers, ponds, zones, brokenBridge, roadGrid, facadeMats, mainMarketPos = null, plotCrowds = []) {
   let seed = 202612;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -1350,6 +1358,10 @@ function buildInstancedTownContext(worldGroup, allRoads, places, rivers, ponds, 
       if (distToSegmentSq(px, pz, brokenBridge.coords.x, brokenBridge.coords.z, brokenBridge.endCoords.x, brokenBridge.endCoords.z) <= 28 ** 2) return true;
     }
     if (mainMarketPos && (px - mainMarketPos.x) ** 2 + (pz - mainMarketPos.z) ** 2 <= 30 ** 2) return true;
+    for (const cp of plotCrowds || []) {
+      const rr = cp.clearRadius || 24;
+      if ((px - cp.x) ** 2 + (pz - cp.z) ** 2 <= rr * rr) return true;
+    }
     for (const pl of places) {
       const r =
         pl.id === HUB_ID
@@ -1681,4 +1693,237 @@ function buildBrokenSuspensionBridge(worldGroup, place, brokenBridgeGaps, labelS
   sprite.position.set(cx, 12.6, cz);
   worldGroup.add(sprite);
   labelSprites.push({ sprite, x: cx, z: cz });
+}
+
+/**
+ * Three Roadside Commercial Plots North-West of Shri Annapurna Hub:
+ *  - Plot A ({ x: 20, z: -176 }): Upper Fork Commercial Plaza (Mobile, Pharmacy, Hardware)
+ *  - Plot B ({ x: 27.2, z: -84 }): BIGGEST Kuchinda Main Market Complex + Bus Stop on Bypass Rd
+ *  - Plot C ({ x: -16, z: -69 }): Lower Junction Corner Commercial Shops (Grocery, Medico, Electronics)
+ */
+function buildCommercialPlots(worldGroup, facadeMats, roofSlabMat, shutterTex, shutterNormal, colliders, labelSprites) {
+  const shutterMat = new THREE.MeshStandardMaterial({
+    map: shutterTex,
+    normalMap: shutterNormal,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    metalness: 0.45,
+    roughness: 0.36,
+  });
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+  const parkedCarColors = [0xd93829, 0xf8fafc, 0x0284c7, 0xf59e0b];
+
+  const addParkedScooterOrCar = (parent, px, pz, yaw, isCar, colorHex) => {
+    const v = new THREE.Group();
+    v.position.set(px, 0.08, pz);
+    v.rotation.y = yaw;
+    if (isCar) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.68, 3.8), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.5 }));
+      b.position.y = 0.58;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.52, 1.9), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.85 }));
+      cab.position.set(0, 1.12, -0.15);
+      v.add(b, cab);
+    } else {
+      const sc = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.62, 1.45), new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32, metalness: 0.45 }));
+      sc.position.y = 0.55;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.25, 0.25), poleMat);
+      st.position.set(0, 0.98, 0.45);
+      v.add(sc, st);
+    }
+    parent.add(v);
+  };
+
+  // --- PLOT B: BIGGEST KUCHINDA MAIN MARKET COMPLEX & BUS STOP (replaces single small white house!) ---
+  const bx = 27.2;
+  const bz = -84;
+  const bYaw = 0.34;
+  const bGrp = new THREE.Group();
+  bGrp.position.set(bx, 0, bz);
+  bGrp.rotation.y = bYaw;
+
+  // Ground plaza apron (raised cleanly above grass, strictly inside the trapezoidal plot between Deogarh Rd & Bypass Rd)
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.24, 33.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.94 }));
+  plaza.position.y = 0.12;
+  plaza.receiveShadow = true;
+  bGrp.add(plaza);
+
+  // Main 3-storey central market building
+  const coreH = 11.4;
+  const core = new THREE.Mesh(new THREE.BoxGeometry(12.2, coreH, 16.4), facadeMats.market);
+  core.position.set(-1.1, coreH / 2 + 0.15, 0);
+  core.castShadow = true;
+  core.receiveShadow = true;
+  const coreRoof = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.58, 17.0), roofSlabMat);
+  coreRoof.position.set(-1.1, coreH + 0.42, 0);
+  const parapet = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.65, 16.8), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.62 }));
+  parapet.position.set(-1.1, coreH + 0.9, 0);
+  bGrp.add(core, coreRoof, parapet);
+
+  // North & South connected 2-storey retail shutter-shop wings
+  const wingColors = [0xea580c, 0x0284c7, 0x16a34a, 0xd97706];
+  for (const [wz, labelTitle, subTitle, accColor] of [
+    [-11.2, 'SUPER BAZAAR', 'GROCERY • ELECTRONICS', '#facc15'],
+    [11.2, 'GARMENTS & MOBILES', 'RETAIL ARCADE • PHONES', '#4ade80'],
+  ]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 7.2, 6.4), facadeMats.home2F);
+    wing.position.set(-1.1, 3.75, wz);
+    wing.castShadow = true;
+    const wRoof = new THREE.Mesh(new THREE.BoxGeometry(11.9, 0.45, 6.9), roofSlabMat);
+    wRoof.position.set(-1.1, 7.55, wz);
+    const wSign = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 1.35, 5.8),
+      new THREE.MeshBasicMaterial({ map: createSignTexture(labelTitle, subTitle, '#0f172a', '#ffffff', accColor) })
+    );
+    wSign.position.set(4.7, 4.9, wz);
+    bGrp.add(wing, wRoof, wSign);
+  }
+
+  // Row of colorful ground-floor shutter shops + awnings along the main eastern Bypass Rd frontage!
+  for (let s = 0; s < 5; s += 1) {
+    const sz = -10.8 + s * 5.4;
+    const shut = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 3.2), shutterMat);
+    shut.position.set(5.05, 1.6, sz);
+    const aw = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 0.22, 3.9),
+      new THREE.MeshStandardMaterial({ color: wingColors[s % wingColors.length], roughness: 0.62 })
+    );
+    aw.position.set(5.85, 3.45, sz);
+    aw.rotation.z = -0.2;
+    bGrp.add(shut, aw);
+  }
+
+  // Rooftop water tanks & iconic central market fascia signboards (readable from BOTH highways!)
+  for (const tz of [-5.2, 5.2]) {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.35, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+    tank.position.set(-3.2, coreH + 1.85, tz);
+    bGrp.add(tank);
+  }
+  const mainSignTex = createSignTexture('KUCHINDA MAIN MARKET', 'COMMERCIAL COMPLEX • BUS STOP', '#0c4a6e', '#fef08a', '#38bdf8');
+  const eastSign = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.1, 13.8), new THREE.MeshBasicMaterial({ map: mainSignTex }));
+  eastSign.position.set(5.15, coreH + 1.8, 0);
+  const westSign = eastSign.clone();
+  westSign.position.x = -7.35;
+  bGrp.add(eastSign, westSign);
+
+  // Market forecourt streetlights
+  for (const lz of [-13.5, 0, 13.5]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 5.8, 6), poleMat);
+    pole.position.set(7.6, 2.9, lz);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 5), lampMat);
+    bulb.position.set(7.6, 5.95, lz);
+    bGrp.add(pole, bulb);
+  }
+
+  // Parked scooters & cars along north/south forecourt ends
+  addParkedScooterOrCar(bGrp, 6.4, -13.2, Math.PI / 2, false, 0xea580c);
+  addParkedScooterOrCar(bGrp, 6.4, -11.4, Math.PI / 2, false, 0x0284c7);
+  addParkedScooterOrCar(bGrp, 6.4, 11.4, Math.PI / 2, false, 0x16a34a);
+  addParkedScooterOrCar(bGrp, 6.8, 14.5, 0, true, parkedCarColors[0]);
+  addParkedScooterOrCar(bGrp, -5.0, 15.2, Math.PI / 2, true, parkedCarColors[1]);
+
+  worldGroup.add(bGrp);
+  // Solid Plot B market building collider
+  colliders.push({ x: bx, z: bz, hw: 6.2, hd: 14.2, kind: 'building', label: 'Kuchinda Main Market Complex' });
+
+  // Dedicated KUCHINDA MARKET BUS STOP shelter along eastern Bypass Rd edge of Plot B!
+  const bsx = 37.8;
+  const bsz = -81.0;
+  const bsGrp = new THREE.Group();
+  bsGrp.position.set(bsx, 0, bsz);
+  bsGrp.rotation.y = 0.29;
+  const bsPad = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.24, 9.2), plinthMat);
+  bsPad.position.y = 0.12;
+  const bsBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.8, 8.6), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.6 }));
+  bsBack.position.set(-1.2, 1.5, 0);
+  const bsRoof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.34, 9.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45, metalness: 0.35 }));
+  bsRoof.position.set(0.1, 3.05, 0);
+  const bsTrim = new THREE.Mesh(new THREE.BoxGeometry(3.28, 0.16, 9.26), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+  bsTrim.position.set(0.1, 2.88, 0);
+  const bsBench = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.48, 6.2), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.72 }));
+  bsBench.position.set(-0.55, 0.46, 0);
+  const bsSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 1.15, 7.6),
+    new THREE.MeshBasicMaterial({ map: createSignTexture('KUCHINDA MARKET BUS STOP', '10s CITY BUS SERVICE', '#0f172a', '#fde047', '#38bdf8') })
+  );
+  bsSign.position.set(1.55, 3.4, 0);
+  // Road lay-by yellow dashed marking along Bypass Rd curb (non-blocking flush strip)
+  const layby = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.1, 14.0),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78, polygonOffset: true, polygonOffsetFactor: -6 })
+  );
+  layby.rotation.x = -Math.PI / 2;
+  layby.position.set(2.45, 0.59, 0);
+  bsGrp.add(bsPad, bsBack, bsRoof, bsTrim, bsBench, bsSign, layby);
+  for (const bzPost of [-3.9, 3.9]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.9, 6), poleMat);
+    p.position.set(1.2, 1.5, bzPost);
+    bsGrp.add(p);
+  }
+  worldGroup.add(bsGrp);
+
+  const mktSprite = createLabelSprite('★ Kuchinda Main Market Complex & Bus Stop', { bg: 'rgba(12,74,110,0.96)', fg: '#fef08a', border: '#38bdf8', scale: 1.08 });
+  mktSprite.position.set(bx, 15.8, bz);
+  worldGroup.add(mktSprite);
+  labelSprites.push({ sprite: mktSprite, x: bx, z: bz });
+
+  // Helper for Plot A & Plot C 2-storey roadside commercial strips
+  const buildCommercialStrip = (cx, cz, yaw, labelName, shops) => {
+    const g = new THREE.Group();
+    g.position.set(cx, 0, cz);
+    g.rotation.y = yaw;
+    const totalLen = shops.length * 6.4 + 2;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.22, totalLen + 2), plinthMat);
+    apron.position.y = 0.11;
+    g.add(apron);
+    shops.forEach((sh, idx) => {
+      const sz = -totalLen / 2 + 4.2 + idx * 6.4;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(8.2, 6.8, 5.8), facadeMats.shop1F);
+      b.position.set(0, 3.55, sz);
+      b.castShadow = true;
+      const rf = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.42, 6.3), roofSlabMat);
+      rf.position.set(0, 7.1, sz);
+      const aw = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 5.5), new THREE.MeshStandardMaterial({ color: sh.color, roughness: 0.6 }));
+      aw.position.set(4.5, 3.25, sz);
+      aw.rotation.z = -0.2;
+      const shut = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.65, 3.6), shutterMat);
+      shut.position.set(4.12, 1.5, sz);
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 1.25, 5.2),
+        new THREE.MeshBasicMaterial({ map: createSignTexture(sh.title, sh.sub, sh.bg, '#ffffff', '#facc15') })
+      );
+      sign.position.set(4.2, 4.7, sz);
+      g.add(b, rf, aw, shut, sign);
+    });
+    addParkedScooterOrCar(g, 5.1, -totalLen * 0.25, 0, false, 0x0284c7);
+    worldGroup.add(g);
+    colliders.push({ x: cx, z: cz, hw: 4.4, hd: totalLen * 0.46, kind: 'building', label: labelName });
+
+    const sp = createLabelSprite(labelName, { bg: 'rgba(15,23,42,0.9)', fg: '#fef3c7', border: '#fbbf24', scale: 0.86 });
+    sp.position.set(cx, 10.2, cz);
+    worldGroup.add(sp);
+    labelSprites.push({ sprite: sp, x: cx, z: cz });
+  };
+
+  // --- PLOT A (Upper Fork Commercial Plaza — West of Deogarh Rd fork) ---
+  buildCommercialStrip(20, -176, 0.48, 'Upper Fork Commercial Plaza', [
+    { title: 'MOBILE ZONE', sub: 'SALES & REPAIR', bg: '#0c4a6e', color: 0x0284c7 },
+    { title: 'OM MEDICOS', sub: '24H PHARMACY', bg: '#14532d', color: 0x16a34a },
+    { title: 'KUCHINDA HARDWARE', sub: 'PAINTS & TOOLS', bg: '#7c2d12', color: 0xea580c },
+  ]);
+
+  // --- PLOT C (Lower Junction Corner Commercial Shops — SW corner at Deogarh Rd × Bazar Rd) ---
+  buildCommercialStrip(-16, -69, 0.32, 'Junction Corner Shops', [
+    { title: 'ANNAPURNA GROCERY', sub: 'DAILY NEEDS', bg: '#78350f', color: 0xd97706 },
+    { title: 'KUCHINDA MEDICO', sub: 'CHEMIST & HEALTH', bg: '#14532d', color: 0x15803d },
+    { title: 'SAHU ELECTRONICS', sub: 'TV • FAN • APPLIANCES', bg: '#1e3a8a', color: 0x2563eb },
+  ]);
+
+  // Return crowd & clearance specs for PedestrianManager + buildInstancedTownContext
+  return [
+    { id: 'plot_b_market', x: bx, z: bz, clearRadius: 28, crowdCount: 7, radius: 13.5 },
+    { id: 'plot_b_bus_stop', x: bsx, z: bsz, clearRadius: 12, crowdCount: 3, radius: 4.0 },
+    { id: 'plot_a_fork', x: 20, z: -176, clearRadius: 22, crowdCount: 4, radius: 11.0 },
+    { id: 'plot_c_corner', x: -16, z: -69, clearRadius: 18, crowdCount: 4, radius: 10.0 },
+  ];
 }

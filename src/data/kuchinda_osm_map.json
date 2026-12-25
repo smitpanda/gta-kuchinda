@@ -7762,6 +7762,19 @@
         "z": 185
       },
       "radius": 82
+    },
+    {
+      "id": "kuchinda_main_market_complex",
+      "name": "Kuchinda Main Market Complex & Bus Stop",
+      "type": "supermarket",
+      "coords": {
+        "x": 27.2,
+        "z": -84
+      },
+      "dropCoords": {
+        "x": 37.8,
+        "z": -81
+      }
     }
   ],
   "osmNodes": [

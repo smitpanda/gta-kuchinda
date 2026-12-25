@@ -660,6 +660,40 @@
       },
       "width": 8,
       "isDamaged": true
+    },
+    {
+      "id": "kuchinda_main_market_complex",
+      "name": "Kuchinda Main Market Complex & Bus Stop",
+      "type": "supermarket",
+      "zone": "Deogarh Rd / Bypass Rd Central Hub",
+      "notes": "Biggest multi-storey commercial market complex & main bus stop north-west of Shri Annapurna Hub.",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 27.2,
+        "z": -84
+      }
+    },
+    {
+      "id": "plot_a_commercial_fork",
+      "name": "Upper Fork Commercial Plaza",
+      "type": "retail",
+      "zone": "Deogarh Rd Fork West",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": 20,
+        "z": -176
+      }
+    },
+    {
+      "id": "plot_c_junction_shops",
+      "name": "Junction Corner Commercial Shops",
+      "type": "general_store",
+      "zone": "Deogarh Rd / Bazar Rd Corner",
+      "isDeliveryDropoff": true,
+      "coords": {
+        "x": -16,
+        "z": -69
+      }
     }
   ],
   "environment": {

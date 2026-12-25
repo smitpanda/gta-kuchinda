@@ -117,9 +117,11 @@ export class TrafficManager {
       highways.find((r) => r.id === 'osm_way_731079888'), // Bypass Rd
     ].filter(Boolean);
     this.busRoutes = [
+      highways.find((r) => r.id === 'osm_way_731079888'), // Bypass Rd (passes Kuchinda Market Bus Stop!)
       highways.find((r) => r.id === 'osm_way_731079887'), // Bonaigarh East (New Bus Stand)
       highways.find((r) => r.id === 'osm_way_1256929818'), // Kuchinda–Bonaigarh Rd
       highways.find((r) => r.id === 'osm_way_1256929814'), // NH 49
+      highways.find((r) => r.id === 'osm_way_217808318'), // Deogarh Rd N
     ].filter(Boolean);
 
     // Build shared InstancedMesh groups (ULTRA-LOW DRAW CALLS: ~9 draw calls for 108+ vehicles!)
@@ -643,7 +645,7 @@ export class TrafficManager {
  * ONLY 3 draw calls total (torso, head, legs) for buttery 60+ FPS on PC & Mobile.
  */
 export class PedestrianManager {
-  constructor(scene, places, mainMarketPos = null, count = 160) {
+  constructor(scene, places, mainMarketPos = null, count = 160, plotCrowds = []) {
     this.scene = scene;
     this.group = new THREE.Group();
     this.scene.add(this.group);
@@ -702,10 +704,19 @@ export class PedestrianManager {
     const outfits = [0xea580c, 0x0284c7, 0xbe123c, 0x15803d, 0xf8fafc, 0xd97706, 0x7e22ce, 0x0f766e, 0x2563eb, 0xdb2777];
     const tmpCol = new THREE.Color();
 
+    const dedicatedSlots = [];
+    for (const pc of plotCrowds || []) {
+      const c = pc.crowdCount || 0;
+      for (let k = 0; k < c; k += 1) {
+        dedicatedSlots.push({ x: pc.x, z: pc.z, r: pc.radius || 9, isBusStop: pc.id === 'plot_b_bus_stop' });
+      }
+    }
+
     for (let i = 0; i < count; i += 1) {
-      const base = expanded[i % expanded.length];
+      const ds = dedicatedSlots[i];
+      const base = ds || expanded[i % expanded.length];
       const ang = (i * 2.39996) % (Math.PI * 2);
-      const rad = 11 + (i % 5) * 3.8;
+      const rad = ds ? (ds.isBusStop ? 1.2 + (i % 3) * 1.4 : ds.r * 0.55 + (i % 4) * 1.8) : 11 + (i % 5) * 3.8;
       const cx = base.x + Math.cos(ang) * rad;
       const cz = base.z + Math.sin(ang) * rad;
       const walkAng = (i * 1.57) % (Math.PI * 2);
@@ -715,9 +726,9 @@ export class PedestrianManager {
         cz,
         dx: Math.cos(walkAng),
         dz: Math.sin(walkAng),
-        span: 4.5 + (i % 4) * 2.2,
+        span: ds?.isBusStop ? 1.5 : 4.5 + (i % 4) * 2.2,
         phase: i * 0.9,
-        speed: 1.25 + (i % 5) * 0.22,
+        speed: ds?.isBusStop ? 0.35 : 1.25 + (i % 5) * 0.22,
       });
 
       tmpCol.setHex(outfits[i % outfits.length]);
