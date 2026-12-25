@@ -1914,9 +1914,9 @@ function buildCommercialPlots(worldGroup, facadeMats, roofSlabMat, shutterTex, s
 
   // --- PLOT C (Lower Junction Corner Commercial Shops — SW corner at Deogarh Rd × Bazar Rd) ---
   buildCommercialStrip(-16, -69, 0.32, 'Junction Corner Shops', [
-    { title: 'ANNAPURNA GROCERY', sub: 'DAILY NEEDS', bg: '#78350f', color: 0xd97706 },
-    { title: 'KUCHINDA MEDICO', sub: 'CHEMIST & HEALTH', bg: '#14532d', color: 0x15803d },
-    { title: 'SAHU ELECTRONICS', sub: 'TV • FAN • APPLIANCES', bg: '#1e3a8a', color: 0x2563eb },
+    { title: 'DESH DUKAN', sub: 'GENERAL & GROCERY', bg: '#78350f', color: 0xd97706 },
+    { title: 'AHAR KENDRA', sub: '5 RUPEES MEALS', bg: '#14532d', color: 0x15803d },
+    { title: 'BALAK ELECTRONICS', sub: 'TV • FAN • APPLIANCES', bg: '#1e3a8a', color: 0x2563eb },
   ]);
 
   // Return crowd & clearance specs for PedestrianManager + buildInstancedTownContext
