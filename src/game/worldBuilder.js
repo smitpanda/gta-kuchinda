@@ -1697,7 +1697,7 @@ function buildBrokenSuspensionBridge(worldGroup, place, brokenBridgeGaps, labelS
 
 /**
  * Three Roadside Commercial Plots North-West of Shri Annapurna Hub:
- *  - Plot A ({ x: 20, z: -176 }): Upper Fork Commercial Plaza (Mobile, Pharmacy, Hardware)
+ *  - Plot A ({ x: 20, z: -176 }): Pawan Garments (Mobile, Pharmacy, Hardware)
  *  - Plot B ({ x: 27.2, z: -84 }): BIGGEST Kuchinda Main Market Complex + Bus Stop on Bypass Rd
  *  - Plot C ({ x: -16, z: -69 }): Lower Junction Corner Commercial Shops (Grocery, Medico, Electronics)
  */
@@ -1763,8 +1763,8 @@ function buildCommercialPlots(worldGroup, facadeMats, roofSlabMat, shutterTex, s
   // North & South connected 2-storey retail shutter-shop wings
   const wingColors = [0xea580c, 0x0284c7, 0x16a34a, 0xd97706];
   for (const [wz, labelTitle, subTitle, accColor] of [
-    [-11.2, 'SUPER BAZAAR', 'GROCERY • ELECTRONICS', '#facc15'],
-    [11.2, 'GARMENTS & MOBILES', 'RETAIL ARCADE • PHONES', '#4ade80'],
+    [-11.2, 'QUALITY COLLECTION', 'FASHION & GARMENTS', '#facc15'],
+    [11.2, 'GUPTA BOOK STORE', 'BOOKS & STATIONERY', '#4ade80'],
   ]) {
     const wing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 7.2, 6.4), facadeMats.home2F);
     wing.position.set(-1.1, 3.75, wz);
@@ -1905,8 +1905,8 @@ function buildCommercialPlots(worldGroup, facadeMats, roofSlabMat, shutterTex, s
     labelSprites.push({ sprite: sp, x: cx, z: cz });
   };
 
-  // --- PLOT A (Upper Fork Commercial Plaza — West of Deogarh Rd fork) ---
-  buildCommercialStrip(20, -176, 0.48, 'Upper Fork Commercial Plaza', [
+  // --- PLOT A (Pawan Garments — West of Deogarh Rd fork) ---
+  buildCommercialStrip(20, -176, 0.48, 'Pawan Garments', [
     { title: 'MOBILE ZONE', sub: 'SALES & REPAIR', bg: '#0c4a6e', color: 0x0284c7 },
     { title: 'OM MEDICOS', sub: '24H PHARMACY', bg: '#14532d', color: 0x16a34a },
     { title: 'KUCHINDA HARDWARE', sub: 'PAINTS & TOOLS', bg: '#7c2d12', color: 0xea580c },
